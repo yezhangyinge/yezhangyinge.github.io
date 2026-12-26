@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN" dir="auto">
+
+<head><meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no">
+<meta name="robots" content="index, follow">
+<title>Tools | 叶藏吟歌</title>
+<meta name="keywords" content="" />
+<meta name="description" content="叶藏吟歌的本地音频与信号处理工具。">
+<meta name="author" content="Yezhangyinge">
+<link rel="canonical" href="https://yezhangyinge.github.io/tools/" />
+<link crossorigin="anonymous" href="/assets/css/stylesheet.min.fa38f142c4b8b57ef306935218cd62a739b9441a67655403d99dbebefdab2630.css" integrity="sha256-&#43;jjxQsS4tX7zBpNSGM1ipzm5RBpnZVQD2Z2&#43;vv2rJjA=" rel="preload stylesheet" as="style">
+<link rel="icon" href="https://yezhangyinge.github.io/android-chrome-192x192.png">
+<link rel="icon" type="image/png" sizes="16x16" href="https://yezhangyinge.github.io/favicon-16x16.png">
+<link rel="icon" type="image/png" sizes="32x32" href="https://yezhangyinge.github.io/favicon-32x32.png">
+<link rel="apple-touch-icon" href="https://yezhangyinge.github.io/apple-touch-icon.png">
+<link rel="mask-icon" href="https://yezhangyinge.github.io/safari-pinned-tab.svg">
+<meta name="theme-color" content="#2e2e33">
+<meta name="msapplication-TileColor" content="#2e2e33">
+<meta name="generator" content="Hugo 0.119.0">
+<noscript>
+    <style>
+        #theme-toggle,
+        .top-link {
+            display: none;
+        }
+
+    </style>
+    <style>
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --theme: rgb(29, 30, 32);
+                --entry: rgb(46, 46, 51);
+                --primary: rgb(218, 218, 219);
+                --secondary: rgb(155, 156, 157);
+                --tertiary: rgb(65, 66, 68);
+                --content: rgb(196, 196, 197);
+                --hljs-bg: rgb(46, 46, 51);
+                --code-bg: rgb(55, 56, 62);
+                --border: rgb(51, 51, 51);
+            }
+
+            .list {
+                background: var(--theme);
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-track {
+                background: 0 0;
+            }
+
+            .list:not(.dark)::-webkit-scrollbar-thumb {
+                border-color: var(--theme);
+            }
+        }
+
+    </style>
+</noscript><meta property="og:title" content="Tags" />
+<meta property="og:description" content="test" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="https://yezhangyinge.github.io/tags/" /><meta property="og:image" content="https://yezhangyinge.github.io/papermod-cover.png"/>
+
+<meta name="twitter:card" content="summary_large_image"/>
+<meta name="twitter:image" content="https://yezhangyinge.github.io/papermod-cover.png"/>
+
+<meta name="twitter:title" content="Tags"/>
+<meta name="twitter:description" content="test"/>
+
+
+<style>
+.tools-home { --tool-accent:#2563eb; --tool-accent-soft:rgba(37,99,235,.09); --tool-border-hover:rgba(37,99,235,.48); max-width:880px; margin:0 auto; padding:42px 0 64px; }
+body.dark .tools-home { --tool-accent:#6ea8ff; --tool-accent-soft:rgba(83,148,255,.12); --tool-border-hover:rgba(110,168,255,.5); }
+.tools-hero { margin-bottom:31px; }
+.tools-eyebrow { display:flex; align-items:center; gap:10px; margin:0 0 13px; color:var(--tool-accent); font:600 11px/1 ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace; letter-spacing:.18em; }
+.tools-eyebrow::before { content:""; width:24px; height:1px; background:var(--tool-accent); box-shadow:0 0 8px var(--tool-accent); }
+.tools-hero h1 { margin:0; font-size:clamp(38px,7vw,54px); line-height:1.05; letter-spacing:-.035em; }
+.tools-lead { max-width:620px; margin:14px 0 0; color:var(--secondary); font-size:15px; line-height:1.8; }
+.tools-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr); gap:18px; }
+.tool-card { position:relative; min-height:315px; display:flex; flex-direction:column; overflow:hidden; padding:23px; border:1px solid var(--border); border-radius:16px; color:var(--primary)!important; background:var(--entry); box-shadow:0 15px 36px rgba(0,0,0,.10); text-decoration:none!important; transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
+a.tool-card:hover { transform:translateY(-3px); border-color:var(--tool-border-hover); box-shadow:0 20px 44px rgba(0,0,0,.18),0 0 0 3px var(--tool-accent-soft); }
+a.tool-card:focus-visible { outline:2px solid var(--tool-accent); outline-offset:3px; }
+a.tool-card::after { content:""; position:absolute; width:230px; height:230px; right:-95px; top:-115px; border-radius:50%; background:radial-gradient(circle,var(--tool-accent-soft),transparent 68%); pointer-events:none; }
+.tool-card-top { position:relative; z-index:1; display:flex; align-items:flex-start; justify-content:space-between; gap:12px; }
+.tool-icon { width:48px; height:48px; display:grid; place-items:center; border:1px solid rgba(109,168,255,.3); border-radius:13px; background:#10131c; box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 8px 22px rgba(19,26,48,.18); }
+.tool-icon svg { width:31px; height:31px; }
+.tool-status { padding:5px 8px; border:1px solid rgba(52,168,117,.32); border-radius:999px; color:#2da875; background:rgba(52,168,117,.08); font:600 8px/1 ui-monospace,"SF Mono",Menlo,monospace; letter-spacing:.11em; }
+body.dark .tool-status { color:#70d5ad; border-color:rgba(112,213,173,.26); }
+.tool-index { display:block; margin-top:24px; color:var(--tool-accent); font:600 9px/1 ui-monospace,"SF Mono",Menlo,monospace; letter-spacing:.13em; }
+.tool-card h2 { margin:9px 0 0; color:var(--primary); font-size:24px; line-height:1.2; letter-spacing:-.02em; }
+.tool-card p { margin:11px 0 0; color:var(--secondary); font-size:13px; line-height:1.75; }
+.tool-tags { display:flex; flex-wrap:wrap; gap:6px; margin-top:15px; }
+.tool-tags span { padding:4px 7px; border:1px solid var(--border); border-radius:5px; color:var(--secondary); background:rgba(127,127,127,.055); font:500 8px/1 ui-monospace,"SF Mono",Menlo,monospace; letter-spacing:.06em; }
+.tool-open { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:20px; color:var(--tool-accent); font-size:13px; font-weight:650; }
+.tool-open svg { width:18px; height:18px; transition:transform .2s ease; }
+a.tool-card:hover .tool-open svg { transform:translateX(4px); }
+.tool-upcoming { border-style:dashed; background:transparent; box-shadow:none; }
+.tool-upcoming .tool-icon { color:var(--secondary); border-color:var(--border); background:transparent; box-shadow:none; }
+.tool-upcoming .tool-status { color:var(--secondary); border-color:var(--border); background:transparent; }
+.tool-upcoming h2 { font-size:21px; }
+.tool-upcoming .tool-note { margin-top:auto; padding-top:20px; color:var(--secondary); font:500 9px/1.5 ui-monospace,"SF Mono",Menlo,monospace; letter-spacing:.06em; }
+.tools-footnote { display:flex; align-items:flex-start; gap:8px; margin-top:21px; color:var(--secondary); font-size:11px; line-height:1.65; }
+.tools-footnote svg { flex:none; width:13px; height:13px; margin-top:2px; }
+@media (max-width:700px) { .tools-home { padding:27px 0 42px; } .tools-grid { grid-template-columns:1fr; } .tool-card { min-height:288px; } .tool-upcoming { min-height:235px; } }
+</style>
+</head>
+
+<body class="list" id="top">
+<script>
+    if (localStorage.getItem("pref-theme") === "dark") {
+        document.body.classList.add('dark');
+    } else if (localStorage.getItem("pref-theme") === "light") {
+        document.body.classList.remove('dark')
+    } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        document.body.classList.add('dark');
+    }
+
+</script>
+
+<header class="header">
+    <nav class="nav">
+        <div class="logo">
+            <a href="https://yezhangyinge.github.io" accesskey="h" title="叶藏吟歌 (Alt + H)">叶藏吟歌</a>
+            <span class="logo-switches">
+                <button id="theme-toggle" accesskey="t" title="(Alt + T)">
+                    <svg id="moon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                    </svg>
+                    <svg id="sun" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"
+                        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                </button>
+            </span>
+        </div>
+        <ul id="menu">
+            <li>
+                <a href="https://yezhangyinge.github.io/tools/" title="Tools">
+                    <span class="active">Tools</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://yezhangyinge.github.io/archives" title="Archive">
+                    <span>Archive</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://yezhangyinge.github.io/search/" title="Search (Alt &#43; /)" accesskey=/>
+                    <span>Search</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://yezhangyinge.github.io/tags/" title="Tags">
+                    <span>Tags</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://yezhangyinge.github.io/categories/" title="Categories">
+                    <span>Categories</span>
+                </a>
+            </li>
+            <li>
+                <a href="https://yezhangyinge.github.io/about/" title="About">
+                    <span>About</span>
+                </a>
+            </li>
+        </ul>
+    </nav>
+</header>
+<main class="main">
+<section class="tools-home" aria-labelledby="tools-title">
+<header class="tools-hero"><p class="tools-eyebrow">PERSONAL LAB / TOOLBOX</p><h1 id="tools-title">Tools</h1><p class="tools-lead">一些用来听、看与分析的本地小工具。它们运行在浏览器里，输入的数据留在你的设备上。</p></header>
+<div class="tools-grid">
+<a class="tool-card" href="https://yezhangyinge.github.io/tools/spectrum/" aria-label="打开实时频谱分析工具">
+<div class="tool-card-top"><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><defs><linearGradient id="spectrumStroke" x1="4" y1="25" x2="28" y2="7" gradientUnits="userSpaceOnUse"><stop stop-color="#7657e8"/><stop offset=".42" stop-color="#2bd7ff"/><stop offset=".76" stop-color="#ffb04a"/><stop offset="1" stop-color="#ffe078"/></linearGradient></defs><path d="M3 24.5h26" stroke="rgba(160,180,215,.28)" stroke-width="1"/><path d="M4 22c3.1-1.1 4.1-7.8 7.1-7.8S14.4 21 17.3 21s3.1-12.5 6.2-12.5c2.4 0 3.1 5.2 4.5 5.2" stroke="url(#spectrumStroke)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.5" cy="8.5" r="1.3" fill="#ffd166"/></svg></div><span class="tool-status">AVAILABLE</span></div>
+<span class="tool-index">TOOL 01 / AUDIO DSP</span><h2>实时频谱分析</h2><p>滚动时域波形与连续 STFT 声谱图，支持 Audition 风格色阶、Mel／Log／Linear 刻度、人声录音 AGC 与原始测量模式。</p>
+<div class="tool-tags"><span>STFT</span><span>WAVEFORM</span><span>LOCAL AUDIO</span></div><div class="tool-open"><span>打开工具</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5"/></svg></div></a>
+<div class="tool-card tool-upcoming"><div class="tool-card-top"><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M16 6v20M6 16h20"/></svg></div><span class="tool-status">COMING SOON</span></div><span class="tool-index">NEXT / SIGNAL LAB</span><h2>更多小工具</h2><p>这个入口会继续收纳声学、语音与信号处理的实验。每个工具都有独立地址，也可以分别添加到主屏幕。</p><div class="tool-note">MORE TOOLS WILL LAND HERE</div></div>
+</div>
+<div class="tools-footnote"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span>工具优先在设备本地处理。麦克风音频不会上传到这个网站。</span></div>
+</section>
+</main>
+    
+<footer class="footer">
+    <span>&copy; 2024 <a href="https://yezhangyinge.github.io">叶藏吟歌</a></span>
+    <span>
+        Powered by
+        <a href="https://gohugo.io/" rel="noopener noreferrer" target="_blank">Hugo</a> &
+        <a href="https://git.io/hugopapermod" rel="noopener" target="_blank">PaperMod</a>
+    </span>
+</footer>
+<a href="#top" aria-label="go to top" title="Go to Top (Alt + G)" class="top-link" id="top-link" accesskey="g">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" fill="currentColor">
+        <path d="M12 6H0l6-6z" />
+    </svg>
+</a>
+
+<script>
+    let menu = document.getElementById('menu')
+    if (menu) {
+        menu.scrollLeft = localStorage.getItem("menu-scroll-position");
+        menu.onscroll = function () {
+            localStorage.setItem("menu-scroll-position", menu.scrollLeft);
+        }
+    }
+
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+        anchor.addEventListener("click", function (e) {
+            e.preventDefault();
+            var id = this.getAttribute("href").substr(1);
+            if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView({
+                    behavior: "smooth"
+                });
+            } else {
+                document.querySelector(`[id='${decodeURIComponent(id)}']`).scrollIntoView();
+            }
+            if (id === "top") {
+                history.replaceState(null, null, " ");
+            } else {
+                history.pushState(null, null, `#${id}`);
+            }
+        });
+    });
+
+</script>
+<script>
+    var mybutton = document.getElementById("top-link");
+    window.onscroll = function () {
+        if (document.body.scrollTop > 800 || document.documentElement.scrollTop > 800) {
+            mybutton.style.visibility = "visible";
+            mybutton.style.opacity = "1";
+        } else {
+            mybutton.style.visibility = "hidden";
+            mybutton.style.opacity = "0";
+        }
+    };
+
+</script>
+<script>
+    document.getElementById("theme-toggle").addEventListener("click", () => {
+        if (document.body.className.includes("dark")) {
+            document.body.classList.remove('dark');
+            localStorage.setItem("pref-theme", 'light');
+        } else {
+            document.body.classList.add('dark');
+            localStorage.setItem("pref-theme", 'dark');
+        }
+    })
+
+</script>
+</body>
+
+</html>

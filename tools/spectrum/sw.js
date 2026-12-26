@@ -1,4 +1,4 @@
-const CACHE_NAME = 'shensi-spectrum-v5';
+const CACHE_NAME = 'shensi-spectrum-v6';
 const APP_SHELL = [
   './',
   './index.html',
