@@ -75,7 +75,7 @@ body.dark .tools-home { --tool-accent:#6ea8ff; --tool-accent-soft:rgba(83,148,25
 .tools-eyebrow::before { content:""; width:24px; height:1px; background:var(--tool-accent); box-shadow:0 0 8px var(--tool-accent); }
 .tools-hero h1 { margin:0; font-size:clamp(38px,7vw,54px); line-height:1.05; letter-spacing:-.035em; }
 .tools-lead { max-width:620px; margin:14px 0 0; color:var(--secondary); font-size:15px; line-height:1.8; }
-.tools-grid { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,.85fr); gap:18px; }
+.tools-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
 .tool-card { position:relative; min-height:315px; display:flex; flex-direction:column; overflow:hidden; padding:23px; border:1px solid var(--border); border-radius:16px; color:var(--primary)!important; background:var(--entry); box-shadow:0 15px 36px rgba(0,0,0,.10); text-decoration:none!important; transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease; }
 a.tool-card:hover { transform:translateY(-3px); border-color:var(--tool-border-hover); box-shadow:0 20px 44px rgba(0,0,0,.18),0 0 0 3px var(--tool-accent-soft); }
 a.tool-card:focus-visible { outline:2px solid var(--tool-accent); outline-offset:3px; }
@@ -93,14 +93,9 @@ body.dark .tool-status { color:#70d5ad; border-color:rgba(112,213,173,.26); }
 .tool-open { position:relative; z-index:1; display:flex; align-items:center; justify-content:space-between; margin-top:auto; padding-top:20px; color:var(--tool-accent); font-size:13px; font-weight:650; }
 .tool-open svg { width:18px; height:18px; transition:transform .2s ease; }
 a.tool-card:hover .tool-open svg { transform:translateX(4px); }
-.tool-upcoming { border-style:dashed; background:transparent; box-shadow:none; }
-.tool-upcoming .tool-icon { color:var(--secondary); border-color:var(--border); background:transparent; box-shadow:none; }
-.tool-upcoming .tool-status { color:var(--secondary); border-color:var(--border); background:transparent; }
-.tool-upcoming h2 { font-size:21px; }
-.tool-upcoming .tool-note { margin-top:auto; padding-top:20px; color:var(--secondary); font:500 9px/1.5 ui-monospace,"SF Mono",Menlo,monospace; letter-spacing:.06em; }
 .tools-footnote { display:flex; align-items:flex-start; gap:8px; margin-top:21px; color:var(--secondary); font-size:11px; line-height:1.65; }
 .tools-footnote svg { flex:none; width:13px; height:13px; margin-top:2px; }
-@media (max-width:700px) { .tools-home { padding:27px 0 42px; } .tools-grid { grid-template-columns:1fr; } .tool-card { min-height:288px; } .tool-upcoming { min-height:235px; } }
+@media (max-width:700px) { .tools-home { padding:27px 0 42px; } .tools-grid { grid-template-columns:1fr; } .tool-card { min-height:288px; } }
 </style>
 </head>
 
@@ -185,7 +180,9 @@ a.tool-card:hover .tool-open svg { transform:translateX(4px); }
 <div class="tool-card-top"><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><defs><linearGradient id="spectrumStroke" x1="4" y1="25" x2="28" y2="7" gradientUnits="userSpaceOnUse"><stop stop-color="#7657e8"/><stop offset=".42" stop-color="#2bd7ff"/><stop offset=".76" stop-color="#ffb04a"/><stop offset="1" stop-color="#ffe078"/></linearGradient></defs><path d="M3 24.5h26" stroke="rgba(160,180,215,.28)" stroke-width="1"/><path d="M4 22c3.1-1.1 4.1-7.8 7.1-7.8S14.4 21 17.3 21s3.1-12.5 6.2-12.5c2.4 0 3.1 5.2 4.5 5.2" stroke="url(#spectrumStroke)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23.5" cy="8.5" r="1.3" fill="#ffd166"/></svg></div><span class="tool-status">AVAILABLE</span></div>
 <span class="tool-index">TOOL 01 / AUDIO DSP</span><h2>实时频谱分析</h2><p>滚动时域波形与连续 STFT 声谱图，支持 Audition 风格色阶、Mel／Log／Linear 刻度、人声录音 AGC 与原始测量模式。</p>
 <div class="tool-tags"><span>STFT</span><span>WAVEFORM</span><span>LOCAL AUDIO</span></div><div class="tool-open"><span>打开工具</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5"/></svg></div></a>
-<div class="tool-card tool-upcoming"><div class="tool-card-top"><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M16 6v20M6 16h20"/></svg></div><span class="tool-status">COMING SOON</span></div><span class="tool-index">NEXT / SIGNAL LAB</span><h2>更多小工具</h2><p>这个入口会继续收纳声学、语音与信号处理的实验。每个工具都有独立地址，也可以分别添加到主屏幕。</p><div class="tool-note">MORE TOOLS WILL LAND HERE</div></div>
+<a class="tool-card" href="https://yezhangyinge.github.io/tools/vad/" aria-label="打开 Silero VAD 人声检测工具">
+<div class="tool-card-top"><div class="tool-icon" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none"><defs><linearGradient id="vadStroke" x1="4" y1="22" x2="28" y2="10" gradientUnits="userSpaceOnUse"><stop stop-color="#7770ff"/><stop offset=".52" stop-color="#ff6b9e"/><stop offset="1" stop-color="#ffd166"/></linearGradient></defs><path d="M4 16h3.2l2.2-5.2 3.3 10.4 2.7-8.3 2.1 3.1H28" stroke="url(#vadStroke)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4" cy="16" r="1.5" fill="#7770ff"/><circle cx="28" cy="16" r="1.5" fill="#ffd166"/></svg></div><span class="tool-status">AVAILABLE</span></div>
+<span class="tool-index">TOOL 02 / NEURAL VAD</span><h2>Silero VAD 人声检测</h2><p>在浏览器本地运行 Silero v6 神经网络，逐帧输出人声概率，显示实时概率曲线、触发阈值与已确认的语音片段。</p><div class="tool-tags"><span>SILERO V6</span><span>ONNX WASM</span><span>LOCAL AI</span></div><div class="tool-open"><span>打开工具</span><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10h11m-4.5-4.5L15 10l-4.5 4.5"/></svg></div></a>
 </div>
 <div class="tools-footnote"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span>工具优先在设备本地处理。麦克风音频不会上传到这个网站。</span></div>
 </section>
