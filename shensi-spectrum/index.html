@@ -1,0 +1,1947 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="night">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#060a12">
+  <meta name="color-scheme" content="dark">
+  <meta name="format-detection" content="telephone=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="声镜">
+  <meta name="description" content="带固定幅度时域波形和可配置 STFT 声谱图的本地实时音频分析工具。">
+  <title>声镜 · STFT 信号分析</title>
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-180.png">
+  <style>
+    :root {
+      --bg: #05080e;
+      --surface: #0a111c;
+      --line: rgba(126, 165, 213, 0.15);
+      --line-soft: rgba(126, 165, 213, 0.08);
+      --text: #e9f1fb;
+      --muted: #8296ae;
+      --faint: #4e6179;
+      --cyan: #2bd7ff;
+      --blue: #3f7dff;
+      --violet: #9a77ff;
+      --amber: #ffb85a;
+      --red: #ff5f75;
+      --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html { min-height: 100%; background: var(--bg); -webkit-text-size-adjust: 100%; }
+
+    body {
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 10% -10%, rgba(38, 112, 255, 0.2), transparent 38%),
+        radial-gradient(circle at 106% 44%, rgba(126, 74, 255, 0.13), transparent 38%),
+        linear-gradient(rgba(109, 151, 205, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(109, 151, 205, 0.025) 1px, transparent 1px),
+        var(--bg);
+      background-size: auto, auto, 30px 30px, 30px 30px, auto;
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+    }
+
+    button, select, input { font: inherit; }
+    button { -webkit-tap-highlight-color: transparent; }
+
+    .app {
+      width: min(100%, 660px);
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: max(16px, env(safe-area-inset-top)) 16px calc(118px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 15px; }
+    .brand { display: flex; align-items: center; gap: 11px; min-width: 0; }
+
+    .brand-mark {
+      width: 38px;
+      height: 38px;
+      flex: none;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      background: linear-gradient(145deg, rgba(43, 215, 255, 0.16), rgba(111, 91, 255, 0.1));
+      border: 1px solid rgba(67, 184, 255, 0.3);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 0 26px rgba(39, 145, 255, 0.1);
+    }
+
+    .brand-mark svg { width: 24px; height: 24px; }
+    .brand-name { display: flex; align-items: center; gap: 7px; font-size: 19px; line-height: 1; font-weight: 720; letter-spacing: 0.07em; white-space: nowrap; }
+    .brand-code { padding: 3px 5px 2px; border: 1px solid rgba(43, 215, 255, 0.25); border-radius: 4px; color: var(--cyan); font: 8px/1 var(--mono); letter-spacing: 0.08em; }
+    .brand-sub { margin-top: 5px; color: var(--faint); font: 8px/1 var(--mono); letter-spacing: 0.13em; text-transform: uppercase; white-space: nowrap; }
+
+    .top-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+
+    .status-pill {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 9px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: rgba(7, 13, 22, 0.72);
+      color: var(--muted);
+      font: 10px/1 var(--mono);
+      white-space: nowrap;
+      transition: color .25s ease, border-color .25s ease, background .25s ease;
+    }
+
+    .status-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .75; }
+    .status-pill[data-state="running"] { color: var(--cyan); border-color: rgba(43, 215, 255, 0.28); background: rgba(39, 150, 255, 0.08); }
+    .status-pill[data-state="running"] .status-dot { animation: breathe 1.5s ease-in-out infinite; box-shadow: 0 0 10px rgba(43, 215, 255, .9); }
+    .status-pill[data-state="requesting"], .status-pill[data-state="paused"] { color: var(--amber); border-color: rgba(255, 184, 90, .23); }
+    .status-pill[data-state="error"] { color: var(--red); border-color: rgba(255, 95, 117, 0.3); }
+    @keyframes breathe { 50% { opacity: .3; transform: scale(.8); } }
+
+    .settings-trigger {
+      width: 34px;
+      height: 34px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      color: #9fb6d1;
+      background: rgba(7, 13, 22, .72);
+      cursor: pointer;
+    }
+    .settings-trigger:active { color: var(--cyan); background: rgba(43, 215, 255, .09); }
+    .settings-trigger svg { width: 17px; height: 17px; }
+
+    .telemetry {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      margin-bottom: 11px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(145deg, rgba(15, 27, 44, .9), rgba(8, 15, 26, .9));
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .045), 0 16px 34px rgba(0, 0, 0, .18);
+    }
+
+    .tcell { position: relative; min-width: 0; padding: 12px 13px 14px; }
+    .tcell + .tcell::before { content: ""; position: absolute; left: 0; top: 13px; bottom: 13px; width: 1px; background: var(--line-soft); }
+    .tlabel { display: flex; align-items: baseline; gap: 6px; color: var(--muted); font: 8px/1 var(--mono); letter-spacing: .09em; white-space: nowrap; }
+    .tlabel b { color: var(--faint); font: 500 9px/1 var(--sans); letter-spacing: .03em; }
+    .tvalue { display: flex; align-items: baseline; gap: 5px; margin-top: 8px; color: #dbe8f8; font: 620 clamp(22px, 6vw, 29px)/1 var(--mono); letter-spacing: -.055em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+    .tvalue small { color: var(--faint); font: 500 10px/1 var(--mono); letter-spacing: 0; }
+    .tcell.dominant .tvalue { color: var(--cyan); text-shadow: 0 0 18px rgba(43, 215, 255, .2); }
+    .telemetry-meter { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: rgba(115, 149, 195, .1); }
+    .telemetry-meter-fill { width: 0; height: 100%; background: linear-gradient(90deg, #315cff, var(--cyan) 55%, var(--violet) 82%, var(--amber)); box-shadow: 0 0 9px rgba(43, 215, 255, .45); transition: width .08s linear; }
+
+    .monitor {
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(126, 165, 213, .18);
+      border-radius: 18px;
+      background: linear-gradient(180deg, rgba(10, 18, 30, .97), rgba(6, 11, 19, .98));
+      box-shadow: 0 24px 54px rgba(0, 0, 0, .32), inset 0 1px 0 rgba(255, 255, 255, .05);
+    }
+
+    .panel { position: relative; }
+    .panel + .panel { border-top: 1px solid var(--line-soft); }
+    .panel-head { min-height: 38px; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; background: linear-gradient(180deg, rgba(25, 40, 63, .34), rgba(10, 18, 30, 0)); }
+    .panel-title { display: flex; align-items: center; gap: 8px; min-width: 0; white-space: nowrap; }
+    .panel-title i { width: 3px; height: 12px; flex: none; border-radius: 2px; background: linear-gradient(180deg, var(--cyan), var(--blue)); box-shadow: 0 0 8px rgba(43, 215, 255, .45); }
+    .stft-panel .panel-title i { background: linear-gradient(180deg, #ffbd6d, var(--violet) 46%, var(--cyan)); box-shadow: 0 0 8px rgba(154, 119, 255, .45); }
+    .panel-title strong { color: #d9e7f8; font-size: 12px; font-weight: 650; letter-spacing: .03em; }
+    .panel-title span { color: var(--faint); font: 8px/1 var(--mono); letter-spacing: .11em; }
+    .panel-info { display: inline-flex; align-items: center; justify-content: flex-end; gap: 5px; min-width: 0; color: var(--faint); font: 8px/1 var(--mono); letter-spacing: .04em; white-space: nowrap; }
+    .panel-info b { color: #718aa8; font-weight: 500; }
+
+    .rec-state { display: inline-flex; align-items: center; gap: 4px; color: var(--faint); }
+    .rec-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+    .rec-state.active { color: #ff8b9b; }
+    .rec-state.active .rec-dot { background: var(--red); animation: rec-blink 1.25s ease-in-out infinite; }
+    .rec-state.paused { color: var(--amber); }
+    @keyframes rec-blink { 50% { opacity: .3; } }
+
+    .canvas-shell { position: relative; }
+    #waveCanvas { display: block; width: 100%; height: 194px; touch-action: pan-y; }
+    #spectrogram { display: block; width: 100%; height: 250px; touch-action: pan-y; }
+
+    .canvas-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 18px; pointer-events: none; text-align: center; background: radial-gradient(circle, rgba(8, 15, 26, .68), rgba(8, 15, 26, 0) 70%); transition: opacity .22s ease; }
+    .canvas-empty.hidden { opacity: 0; }
+    .empty-tag { color: var(--cyan); opacity: .78; font: 8px/1 var(--mono); letter-spacing: .17em; }
+    .empty-title { margin-top: 2px; color: #c8d9ed; font-size: 13px; font-weight: 620; letter-spacing: .03em; }
+    .empty-note { max-width: 265px; color: var(--faint); font-size: 10px; line-height: 1.55; }
+
+    .system-row { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 9px; border: 1px solid var(--line-soft); border-radius: 11px; background: rgba(8, 15, 25, .55); }
+    .sys-item { position: relative; min-width: 0; padding: 8px 9px; display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+    .sys-item + .sys-item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 1px; background: var(--line-soft); }
+    .sys-label { color: var(--faint); font: 7px/1 var(--mono); letter-spacing: .08em; }
+    .sys-value { color: #9db2cb; font: 500 10px/1 var(--mono); font-variant-numeric: tabular-nums; }
+
+    .take-card { margin-top: 10px; padding: 15px; border: 1px solid rgba(65, 176, 255, .23); border-radius: 15px; background: linear-gradient(145deg, rgba(15, 29, 49, .92), rgba(9, 18, 32, .9)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 16px 34px rgba(0, 0, 0, .18); }
+    .take-card[hidden] { display: none; }
+    .take-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .take-kicker { display: block; color: var(--cyan); font: 8px/1.3 var(--mono); letter-spacing: .08em; }
+    .take-title { display: block; margin-top: 6px; color: #e3effc; font-size: 14px; font-weight: 620; }
+    .take-ready { flex: none; padding: 5px 8px; border: 1px solid rgba(43, 215, 255, .2); border-radius: 6px; color: var(--cyan); background: rgba(43, 215, 255, .07); font: 9px/1 var(--mono); }
+    .take-audio { display: block; width: 100%; height: 40px; margin: 12px 0 10px; border-radius: 10px; accent-color: var(--cyan); }
+    .download-link { min-height: 43px; display: flex; align-items: center; justify-content: center; gap: 7px; border: 1px solid rgba(68, 167, 255, .25); border-radius: 10px; color: #b9e8ff; background: linear-gradient(110deg, rgba(46, 144, 255, .1), rgba(128, 91, 255, .1)); font-size: 13px; font-weight: 620; text-decoration: none; }
+    .download-link svg { width: 15px; height: 15px; }
+
+    .controls {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: min(calc(100vw - 28px), 588px);
+      margin: 0;
+      padding: 7px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.48fr) minmax(0, .82fr);
+      gap: 7px;
+      border: 1px solid rgba(117, 160, 218, .19);
+      border-radius: 19px;
+      background: rgba(6, 12, 21, .9);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, .48), inset 0 1px 0 rgba(255, 255, 255, .055);
+      -webkit-backdrop-filter: blur(22px) saturate(140%);
+      backdrop-filter: blur(22px) saturate(140%);
+      transform: translateX(-50%);
+    }
+    .primary-button { min-height: 55px; border: 0; border-radius: 12px; padding: 0 18px; display: flex; align-items: center; justify-content: center; gap: 9px; color: #03111f; background: linear-gradient(112deg, #43dcff, #3aa7ff 48%, #5b7dff); box-shadow: 0 10px 28px rgba(43, 156, 255, .2), inset 0 1px 0 rgba(255, 255, 255, .48); font-size: 15px; font-weight: 750; letter-spacing: .025em; cursor: pointer; transition: transform .15s ease, filter .2s ease, opacity .2s ease; }
+    .primary-button svg { width: 19px; height: 19px; }
+    .primary-button:active:not(:disabled) { transform: scale(.985); }
+    .primary-button:disabled { cursor: default; filter: saturate(.48); opacity: .56; }
+    .stop-button { min-height: 55px; border-radius: 12px; border: 1px solid rgba(255, 95, 117, .25); color: #ff899b; background: rgba(255, 95, 117, .065); font-size: 14px; font-weight: 640; cursor: pointer; transition: opacity .2s ease, transform .15s ease, background .2s ease; }
+    .stop-button:active:not(:disabled) { transform: scale(.985); background: rgba(255, 95, 117, .12); }
+    .stop-button:disabled { opacity: .3; cursor: default; }
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+    .message { min-height: 36px; margin: 12px 3px 0; color: var(--muted); font-size: 10.5px; line-height: 1.65; text-align: center; }
+    .message.error { color: #ff9baa; }
+    .message.warn { color: #ecc58e; }
+    .message.error, .message.warn { position: fixed; z-index: 21; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); width: min(calc(100vw - 36px), 560px); min-height: 0; margin: 0; padding: 11px 14px; border: 1px solid rgba(255, 184, 90, .22); border-radius: 12px; background: rgba(8, 16, 28, .97); box-shadow: 0 12px 34px rgba(0, 0, 0, .42); pointer-events: none; transform: translateX(-50%); }
+    .message.error { border-color: rgba(255, 95, 117, .28); }
+    .privacy { display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: auto; padding-top: 13px; color: var(--faint); font-size: 9px; line-height: 1.5; text-align: center; }
+    .privacy svg { flex: none; width: 11px; height: 11px; }
+
+    .settings-layer { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; }
+    .settings-layer[hidden] { display: none; }
+    .settings-scrim { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(1, 5, 11, .74); -webkit-backdrop-filter: blur(5px); backdrop-filter: blur(5px); }
+    .settings-sheet {
+      position: relative;
+      width: min(100%, 620px);
+      max-height: min(92dvh, 760px);
+      overflow: auto;
+      padding: 10px 17px calc(18px + env(safe-area-inset-bottom));
+      border: 1px solid rgba(126, 165, 213, .23);
+      border-bottom: 0;
+      border-radius: 23px 23px 0 0;
+      background: linear-gradient(180deg, #0d192a, #08101c 68%);
+      box-shadow: 0 -24px 70px rgba(0, 0, 0, .55), inset 0 1px 0 rgba(255, 255, 255, .06);
+    }
+    .sheet-handle { width: 36px; height: 4px; margin: 0 auto 12px; border-radius: 99px; background: rgba(130, 150, 174, .34); }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 15px; }
+    .sheet-kicker { display: block; color: var(--cyan); font: 8px/1 var(--mono); letter-spacing: .16em; }
+    .sheet-head h2 { margin: 5px 0 0; font-size: 21px; line-height: 1.1; font-weight: 680; letter-spacing: -.02em; }
+    .sheet-close { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); background: rgba(8, 15, 25, .68); cursor: pointer; }
+    .sheet-close svg { width: 15px; height: 15px; }
+
+    .settings-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+    .field.wide { grid-column: 1 / -1; }
+    .field > span { color: #8095ae; font: 9px/1.2 var(--mono); letter-spacing: .04em; }
+    .field > span b { color: var(--faint); font: 500 9px/1 var(--sans); letter-spacing: .02em; }
+    .field select, .field input {
+      width: 100%;
+      height: 43px;
+      padding: 0 11px;
+      border: 1px solid rgba(126, 165, 213, .19);
+      border-radius: 10px;
+      color: #d9e8f9;
+      background: #0b1626;
+      font: 12px/1 var(--mono);
+      color-scheme: dark;
+    }
+    .field input { appearance: textfield; -webkit-appearance: none; }
+    .field select { appearance: none; -webkit-appearance: none; padding-right: 30px; background-image: linear-gradient(45deg, transparent 50%, #6f8dad 50%), linear-gradient(135deg, #6f8dad 50%, transparent 50%); background-position: calc(100% - 15px) 18px, calc(100% - 11px) 18px; background-size: 4px 4px, 4px 4px; background-repeat: no-repeat; }
+    .range-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .range-pair label { display: flex; flex-direction: column; gap: 5px; color: var(--faint); font: 8px/1 var(--mono); }
+
+    .config-derived { margin-top: 12px; padding: 10px 11px; border: 1px solid rgba(43, 215, 255, .13); border-radius: 10px; color: #89a5c4; background: rgba(43, 150, 255, .045); font: 9px/1.65 var(--mono); }
+    .config-error { min-height: 16px; margin: 6px 2px 0; color: #ff92a4; font-size: 10px; line-height: 1.5; }
+    .sheet-actions { display: grid; grid-template-columns: .8fr 1.35fr; gap: 8px; margin-top: 7px; }
+    .sheet-actions button { min-height: 48px; border-radius: 11px; font-size: 13px; font-weight: 660; cursor: pointer; }
+    .reset-button { border: 1px solid var(--line); color: #9fb4cd; background: rgba(12, 23, 39, .78); }
+    .apply-button { border: 0; color: #03111f; background: linear-gradient(112deg, #43dcff, #3aa7ff 50%, #637cff); box-shadow: 0 8px 24px rgba(43, 156, 255, .16); }
+
+    @media (max-width: 355px) {
+      .app { padding-left: 12px; padding-right: 12px; }
+      .brand-sub { letter-spacing: .07em; }
+      .status-pill { padding-left: 7px; padding-right: 7px; font-size: 9px; }
+      .top-actions { gap: 4px; }
+      #waveCanvas { height: 180px; }
+      #spectrogram { height: 232px; }
+      .panel-head { padding-left: 9px; padding-right: 9px; }
+      .panel-title span { display: none; }
+      .panel-info { gap: 3px; letter-spacing: 0; }
+      .sys-item { padding-left: 6px; padding-right: 6px; gap: 4px; }
+      .sys-label { display: none; }
+      .settings-sheet { padding-left: 13px; padding-right: 13px; }
+      .settings-grid { gap: 8px; }
+      .field select, .field input { padding-left: 8px; padding-right: 8px; font-size: 11px; }
+    }
+
+    @media (min-width: 480px) {
+      .app { padding-top: 26px; }
+      #waveCanvas { height: 214px; }
+      #spectrogram { height: 272px; }
+    }
+
+    @media (min-width: 600px) {
+      .settings-layer { align-items: center; }
+      .settings-sheet { border-bottom: 1px solid rgba(126, 165, 213, .23); border-radius: 22px; padding-bottom: 18px; }
+      .sheet-handle { display: none; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
+    }
+    /* ── Theme system: Graphite night / Porcelain day ───────────────────── */
+    html[data-theme="night"] {
+      color-scheme: dark;
+      --bg: #121316;
+      --surface: #1a1c20;
+      --surface-2: #22252b;
+      --line: rgba(244, 232, 214, .13);
+      --line-soft: rgba(244, 232, 214, .075);
+      --text: #f5eee3;
+      --muted: #a89e91;
+      --faint: #786f65;
+      --accent: #ffa24a;
+      --accent-rgb: 255, 162, 74;
+      --accent-2: #ff6b5e;
+      --accent-2-rgb: 255, 107, 94;
+      --danger: #ff897a;
+      --danger-rgb: 255, 107, 94;
+      --warn: #ffc36e;
+      --rec: #ff917f;
+      --pill-bg: rgba(19, 20, 23, .84);
+      --telemetry-bg: linear-gradient(145deg, rgba(32, 33, 37, .96), rgba(19, 20, 23, .96));
+      --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, .05), 0 16px 34px rgba(0, 0, 0, .22);
+      --value-glow: 0 0 18px rgba(255, 162, 74, .2);
+      --meter-grad: linear-gradient(90deg, #f26f5a, #ff9b4e 52%, #ffd18a);
+      --meter-glow: 0 0 9px rgba(255, 162, 74, .4);
+      --monitor-bg: linear-gradient(180deg, #101114, #0a0b0d);
+      --scope-border: rgba(244, 232, 214, .14);
+      --scope-strong: #ecdfd0;
+      --scope-soft: #baa58e;
+      --scope-faint: #7d7064;
+      --scope-muted: #b4a797;
+      --scope-accent: #ffb05c;
+      --scope-gradient: linear-gradient(180deg, #ffe1aa, #ffa24a 52%, #ff765d);
+      --panel-head-bg: linear-gradient(180deg, rgba(54, 46, 39, .34), rgba(16, 17, 20, 0));
+      --monitor-shadow: 0 24px 54px rgba(0, 0, 0, .36), inset 0 1px 0 rgba(255, 255, 255, .05);
+      --empty-glow: rgba(16, 17, 19, .74);
+      --system-bg: rgba(24, 25, 28, .68);
+      --button-grad: linear-gradient(112deg, #ffc76b, #ffa14e 52%, #f56f55);
+      --button-text: #241407;
+      --button-shadow: 0 10px 28px rgba(255, 145, 70, .19), inset 0 1px 0 rgba(255, 255, 255, .45);
+      --controls-bg: rgba(18, 19, 22, .91);
+      --controls-border: rgba(244, 232, 214, .16);
+      --take-bg: linear-gradient(145deg, rgba(35, 31, 28, .96), rgba(21, 20, 19, .94));
+      --link-text: #ffd39a;
+      --download-bg: linear-gradient(110deg, rgba(255, 162, 74, .12), rgba(255, 107, 94, .08));
+      --sheet-bg: linear-gradient(180deg, #1d1f23, #131417 68%);
+      --sheet-shadow: 0 -24px 70px rgba(0, 0, 0, .58), inset 0 1px 0 rgba(255, 255, 255, .06);
+      --input-bg: #181a1e;
+      --reset-bg: rgba(31, 33, 38, .86);
+      --toast-bg: rgba(25, 21, 18, .98);
+      --toast-warn-border: rgba(255, 184, 90, .23);
+      --toast-error-border: rgba(255, 107, 94, .3);
+      --scrim: rgba(8, 7, 6, .76);
+      --select-arrow: #a5907d;
+    }
+
+    html[data-theme="day"] {
+      color-scheme: light;
+      --bg: #f2eee6;
+      --surface: #fffdf9;
+      --surface-2: #e9e3d8;
+      --line: rgba(52, 48, 42, .15);
+      --line-soft: rgba(52, 48, 42, .085);
+      --text: #20242a;
+      --muted: #6d6d69;
+      --faint: #918c83;
+      --accent: #2559d8;
+      --accent-rgb: 37, 89, 216;
+      --accent-2: #df4d36;
+      --accent-2-rgb: 223, 77, 54;
+      --danger: #d54732;
+      --danger-rgb: 213, 71, 50;
+      --warn: #a96100;
+      --rec: #d94b38;
+      --pill-bg: rgba(255, 253, 249, .78);
+      --telemetry-bg: linear-gradient(145deg, #fffdf9, #f7f3eb);
+      --panel-shadow: inset 0 1px 0 rgba(255, 255, 255, .85), 0 16px 34px rgba(68, 57, 44, .11);
+      --value-glow: 0 0 18px rgba(37, 89, 216, .12);
+      --meter-grad: linear-gradient(90deg, #2559d8, #5b8cff 55%, #df4d36);
+      --meter-glow: 0 0 9px rgba(37, 89, 216, .25);
+      --monitor-bg: linear-gradient(180deg, #121a25, #0c121b);
+      --scope-border: rgba(126, 165, 213, .19);
+      --scope-strong: #e4edf8;
+      --scope-soft: #9eb6d8;
+      --scope-faint: #74859d;
+      --scope-muted: #a8b7ca;
+      --scope-accent: #75a8ff;
+      --scope-gradient: linear-gradient(180deg, #6fa4ff, #3d78f3 52%, #7757e8);
+      --panel-head-bg: linear-gradient(180deg, rgba(32, 49, 74, .45), rgba(12, 18, 27, 0));
+      --monitor-shadow: 0 24px 54px rgba(45, 38, 30, .24), inset 0 1px 0 rgba(255, 255, 255, .055);
+      --empty-glow: rgba(10, 15, 24, .74);
+      --system-bg: rgba(255, 253, 249, .68);
+      --button-grad: linear-gradient(112deg, #e85a3f, #dc4d38 58%, #c84732);
+      --button-text: #fffaf2;
+      --button-shadow: 0 10px 25px rgba(180, 63, 40, .2), inset 0 1px 0 rgba(255, 255, 255, .26);
+      --controls-bg: rgba(248, 244, 236, .93);
+      --controls-border: rgba(52, 48, 42, .17);
+      --take-bg: linear-gradient(145deg, rgba(255, 253, 249, .98), rgba(247, 242, 233, .96));
+      --link-text: #2559d8;
+      --download-bg: linear-gradient(110deg, rgba(37, 89, 216, .085), rgba(223, 77, 54, .06));
+      --sheet-bg: linear-gradient(180deg, #fffdf9, #f1ece2 72%);
+      --sheet-shadow: 0 -24px 70px rgba(41, 32, 24, .28), inset 0 1px 0 rgba(255, 255, 255, .9);
+      --input-bg: #fffdf9;
+      --reset-bg: rgba(230, 223, 211, .72);
+      --toast-bg: rgba(255, 253, 249, .98);
+      --toast-warn-border: rgba(169, 97, 0, .25);
+      --toast-error-border: rgba(213, 71, 50, .27);
+      --scrim: rgba(31, 27, 22, .48);
+      --select-arrow: #7a756d;
+    }
+
+    html[data-theme="night"] body {
+      background:
+        radial-gradient(circle at 10% -10%, rgba(255, 159, 80, .12), transparent 36%),
+        radial-gradient(circle at 106% 44%, rgba(255, 104, 96, .075), transparent 38%),
+        linear-gradient(rgba(255, 224, 190, .022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 224, 190, .022) 1px, transparent 1px),
+        var(--bg);
+      background-size: auto, auto, 30px 30px, 30px 30px, auto;
+    }
+
+    html[data-theme="day"] body {
+      background:
+        radial-gradient(circle at 10% -10%, rgba(37, 89, 216, .09), transparent 35%),
+        radial-gradient(circle at 106% 42%, rgba(223, 77, 54, .075), transparent 36%),
+        linear-gradient(rgba(82, 69, 55, .035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(82, 69, 55, .035) 1px, transparent 1px),
+        var(--bg);
+      background-size: auto, auto, 30px 30px, 30px 30px, auto;
+    }
+
+    body, .telemetry, .tvalue, .controls, .primary-button, .stop-button, .system-row, .take-card, .settings-sheet, .field select, .field input { transition: color .22s ease, background-color .22s ease, border-color .22s ease; }
+    .brand-mark { color: var(--accent); }
+    html[data-theme="night"] .brand-mark { background: linear-gradient(145deg, rgba(255, 180, 90, .17), rgba(255, 107, 94, .07)); border-color: rgba(255, 162, 74, .35); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 0 25px rgba(255, 145, 70, .09); }
+    html[data-theme="day"] .brand-mark { background: linear-gradient(145deg, rgba(37, 89, 216, .11), rgba(223, 77, 54, .06)); border-color: rgba(37, 89, 216, .27); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), 0 5px 18px rgba(37, 89, 216, .08); }
+    .brand-code { border-color: rgba(var(--accent-rgb), .3); color: var(--accent); }
+    .status-pill { color: var(--muted); border-color: var(--line); background: var(--pill-bg); }
+    .status-pill[data-state="running"] { color: var(--accent); border-color: rgba(var(--accent-rgb), .36); background: rgba(var(--accent-rgb), .09); box-shadow: 0 0 20px rgba(var(--accent-rgb), .07); }
+    .status-pill[data-state="running"] .status-dot { box-shadow: 0 0 10px rgba(var(--accent-rgb), .8); }
+    .status-pill[data-state="requesting"], .status-pill[data-state="paused"] { color: var(--accent-2); border-color: rgba(var(--accent-2-rgb), .28); }
+    .status-pill[data-state="error"] { color: var(--danger); border-color: rgba(var(--danger-rgb), .3); }
+    .settings-trigger, .theme-trigger { width: 34px; height: 34px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--pill-bg); cursor: pointer; transition: color .18s ease, background .18s ease, border-color .18s ease; }
+    .settings-trigger svg, .theme-trigger svg { width: 17px; height: 17px; }
+    .settings-trigger:active, .theme-trigger:active { color: var(--accent); border-color: rgba(var(--accent-rgb), .35); background: rgba(var(--accent-rgb), .1); }
+    .theme-trigger .theme-icon { display: none; }
+    html[data-theme="night"] .theme-trigger .theme-icon.sun { display: block; }
+    html[data-theme="day"] .theme-trigger .theme-icon.moon { display: block; }
+
+    .telemetry { background: var(--telemetry-bg); border-color: var(--line); box-shadow: var(--panel-shadow); }
+    .tvalue { color: var(--text); }
+    .tcell.dominant .tvalue { color: var(--accent); text-shadow: var(--value-glow); }
+    .telemetry-meter { background: rgba(var(--accent-rgb), .11); }
+    .telemetry-meter-fill { background: var(--meter-grad); box-shadow: var(--meter-glow); }
+
+    .monitor { background: var(--monitor-bg); border-color: var(--scope-border); box-shadow: var(--monitor-shadow); --muted: var(--scope-muted); --faint: var(--scope-faint); }
+    .panel-head { background: var(--panel-head-bg); }
+    .panel-title strong { color: var(--scope-strong); }
+    .panel-title span { color: var(--scope-faint); }
+    .panel-info { color: var(--scope-faint); }
+    .panel-info b { color: var(--scope-soft); }
+    .wave-panel .panel-title i { background: var(--scope-gradient); box-shadow: 0 0 8px rgba(var(--accent-rgb), .32); }
+    .stft-panel .panel-title i { background: linear-gradient(180deg, #ffe078, #f86d20 34%, #d9003a 58%, #88075c 78%, #39094d); box-shadow: 0 0 9px rgba(208, 0, 50, .34); }
+    .rec-state.active { color: var(--rec); }
+    .rec-state.active .rec-dot { background: var(--rec); }
+    .rec-state.paused { color: var(--warn); }
+    .canvas-empty { background: radial-gradient(circle, var(--empty-glow), transparent 70%); }
+    .empty-tag { color: var(--scope-accent); }
+    .empty-title { color: var(--scope-strong); }
+    .empty-note { color: var(--scope-faint); }
+
+    .system-row { background: var(--system-bg); border-color: var(--line-soft); }
+    .sys-label { color: var(--faint); }
+    .sys-value { color: var(--muted); }
+    .take-card { background: var(--take-bg); border-color: rgba(var(--accent-rgb), .27); box-shadow: var(--panel-shadow); }
+    .take-kicker { color: var(--accent); }
+    .take-title { color: var(--text); }
+    .take-ready { color: var(--accent); border-color: rgba(var(--accent-rgb), .24); background: rgba(var(--accent-rgb), .08); }
+    .take-audio { accent-color: var(--accent); }
+    .download-link { color: var(--link-text); border-color: rgba(var(--accent-rgb), .3); background: var(--download-bg); }
+
+    .controls { background: var(--controls-bg); border-color: var(--controls-border); box-shadow: 0 18px 46px rgba(0, 0, 0, .25), inset 0 1px 0 rgba(255, 255, 255, .08); }
+    .primary-button { color: var(--button-text); background: var(--button-grad); box-shadow: var(--button-shadow); }
+    .stop-button { color: var(--danger); border-color: rgba(var(--danger-rgb), .32); background: rgba(var(--danger-rgb), .075); }
+    .stop-button:active:not(:disabled) { background: rgba(var(--danger-rgb), .14); }
+    button:focus-visible, a:focus-visible, select:focus-visible, input:focus-visible { outline-color: var(--accent); }
+    .message { color: var(--muted); }
+    .message.error { color: var(--danger); }
+    .message.warn { color: var(--warn); }
+    .message.error, .message.warn { background: var(--toast-bg); border-color: var(--toast-warn-border); box-shadow: 0 12px 34px rgba(0, 0, 0, .28); }
+    .message.error { border-color: var(--toast-error-border); }
+    .privacy { color: var(--faint); }
+
+    .settings-scrim { background: var(--scrim); }
+    .settings-sheet { background: var(--sheet-bg); border-color: var(--line); box-shadow: var(--sheet-shadow); color: var(--text); }
+    .sheet-handle { background: rgba(var(--accent-rgb), .32); }
+    .sheet-kicker { color: var(--accent); }
+    .sheet-head h2 { color: var(--text); }
+    .sheet-close { color: var(--muted); border-color: var(--line); background: var(--pill-bg); }
+    .field > span { color: var(--muted); }
+    .field > span b { color: var(--faint); }
+    .field select, .field input { color: var(--text); background-color: var(--input-bg); border-color: var(--line); }
+    .field select { background-image: linear-gradient(45deg, transparent 50%, var(--select-arrow) 50%), linear-gradient(135deg, var(--select-arrow) 50%, transparent 50%); }
+    .range-pair label { color: var(--faint); }
+    .config-derived { color: var(--muted); border-color: rgba(var(--accent-rgb), .2); background: rgba(var(--accent-rgb), .055); }
+    .config-error { color: var(--danger); }
+    .reset-button { color: var(--muted); border-color: var(--line); background: var(--reset-bg); }
+    .apply-button { color: var(--button-text); background: var(--button-grad); box-shadow: var(--button-shadow); }
+
+    @media (max-width: 355px) {
+      .brand-sub { display: none; }
+      .brand-name { font-size: 17px; }
+      .status-pill { padding-left: 6px; padding-right: 6px; }
+      .topbar { gap: 6px; }
+      .top-actions { gap: 4px; }
+      .settings-trigger, .theme-trigger { width: 32px; height: 32px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand" aria-label="声镜 STFT 信号分析">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2.5 12h2l1.6-4.5 2.4 10 2.6-13 2.4 11 1.8-5.5h6.2"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">声镜 <span class="brand-code">MK.III</span></div>
+          <div class="brand-sub">STFT signal analyzer</div>
+        </div>
+      </div>
+      <div class="top-actions">
+        <div class="status-pill" id="statusPill" data-state="idle" role="status" aria-live="polite"><span class="status-dot" aria-hidden="true"></span><span id="statusText">待机</span></div>
+        <button class="theme-trigger" id="themeButton" type="button" aria-label="切换到白天模式" title="切换到白天模式">
+          <svg class="theme-icon sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3.6"/><path d="M12 2.7v2M12 19.3v2M2.7 12h2M19.3 12h2M5.4 5.4l1.4 1.4M17.2 17.2l1.4 1.4M18.6 5.4l-1.4 1.4M6.8 17.2l-1.4 1.4"/></svg>
+          <svg class="theme-icon moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.1 15.1A8.4 8.4 0 0 1 8.9 3.9 8.4 8.4 0 1 0 20.1 15.1Z"/></svg>
+        </button>
+        <button class="settings-trigger" id="settingsButton" type="button" aria-label="打开分析参数" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h7m4 0h5M4 17h3m4 0h9M11 4v6m-4 4v6"/><circle cx="13" cy="7" r="2.1"/><circle cx="9" cy="17" r="2.1"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <section class="telemetry" aria-label="实时读数">
+        <div class="tcell dominant"><span class="tlabel">DOMINANT <b>主频</b></span><div class="tvalue"><span id="dominantValue">—</span><small id="dominantUnit"></small></div></div>
+        <div class="tcell"><span class="tlabel">INPUT <b>输入电平</b></span><div class="tvalue"><span id="levelValue">—</span><small id="levelUnit"></small></div></div>
+        <div class="telemetry-meter" aria-hidden="true"><div class="telemetry-meter-fill" id="meterFill"></div></div>
+      </section>
+
+      <section class="monitor" aria-label="实时信号监视器">
+        <div class="panel wave-panel">
+          <div class="panel-head">
+            <div class="panel-title"><i aria-hidden="true"></i><strong>时域波形</strong><span>TIME DOMAIN · RAW AMPLITUDE</span></div>
+            <div class="panel-info"><span class="rec-state" id="recState"><i class="rec-dot" aria-hidden="true"></i><span id="recLabel">同步录音</span></span><span>·</span><span><b id="waveGainLabel">FS ×1</b></span></div>
+          </div>
+          <div class="canvas-shell">
+            <canvas id="waveCanvas" role="img" aria-label="按固定满刻度幅度显示的三秒滚动时域波形"></canvas>
+            <div class="canvas-empty" id="waveEmpty"><span class="empty-tag">NO SIGNAL // STANDBY</span><span class="empty-title">等待输入信号</span><span class="empty-note">新采样从右侧进入，已有波形按真实数字幅度向左滚动。</span></div>
+          </div>
+        </div>
+
+        <div class="panel stft-panel">
+          <div class="panel-head">
+            <div class="panel-title"><i aria-hidden="true"></i><strong>STFT 声谱图</strong><span>SPECTROGRAM</span></div>
+            <div class="panel-info"><span><b id="transformInfo">4096 · HANN · 75%</b></span></div>
+          </div>
+          <div class="canvas-shell">
+            <canvas id="spectrogram" role="img" aria-label="时间横轴、频率纵轴、颜色表示能量的 STFT 声谱图"></canvas>
+            <div class="canvas-empty" id="specEmpty"><span class="empty-tag">STFT // STANDBY</span><span class="empty-title">声谱图待机</span><span class="empty-note">每一列来自一个加窗 FFT，连续结果从右向左滚动。</span></div>
+          </div>
+        </div>
+      </section>
+
+      <div class="system-row" aria-label="当前 STFT 参数">
+        <div class="sys-item"><span class="sys-label">SAMPLE</span><span class="sys-value" id="sampleRate">—</span></div>
+        <div class="sys-item"><span class="sys-label">BIN</span><span class="sys-value" id="binSpacing">—</span></div>
+        <div class="sys-item"><span class="sys-label">HOP</span><span class="sys-value" id="hopSamples">1024</span></div>
+      </div>
+
+      <section class="take-card" id="takeCard" aria-label="本次录音" hidden>
+        <div class="take-head"><div><span class="take-kicker">TAKE READY // AUDIO STORED LOCALLY</span><strong class="take-title" id="takeMeta">录音已生成，可回放或保存到“文件”</strong></div><span class="take-ready">可回放</span></div>
+        <audio class="take-audio" id="takeAudio" controls playsinline preload="metadata"></audio>
+        <a class="download-link" id="downloadLink" href="#" download="shengjing-recording.m4a"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2.5v10m-3.6-3.6L10 12.5l3.6-3.6M3 15.5h14"/></svg><span>保存录音文件到“文件”</span></a>
+      </section>
+
+      <div class="controls">
+        <button class="primary-button" id="startButton" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11.5v.7a6.5 6.5 0 0 0 13 0v-.7M12 18.7V22m-3.3 0h6.6"/></svg><span id="startButtonText">开始分析</span></button>
+        <button class="stop-button" id="stopButton" type="button" disabled>停止</button>
+      </div>
+
+      <p class="message" id="message" role="status" aria-live="polite">首次使用需要授权麦克风。开始后会同步录音，显示固定幅度波形和连续 STFT 声谱图。</p>
+
+      <footer class="privacy"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="2"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg><span>声音仅在本机处理 · 波形、FFT 与声谱图均由原始采样计算</span></footer>
+    </main>
+  </div>
+
+  <div class="settings-layer" id="settingsLayer" hidden>
+    <button class="settings-scrim" id="settingsScrim" type="button" aria-label="关闭分析参数"></button>
+    <section class="settings-sheet" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-head"><div><span class="sheet-kicker">ANALYSIS CONFIGURATION</span><h2 id="settingsTitle">STFT 分析参数</h2></div><button class="sheet-close" id="settingsClose" type="button" aria-label="关闭"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3.5 3.5l9 9m0-9l-9 9"/></svg></button></div>
+      <form id="settingsForm" novalidate>
+        <div class="settings-grid">
+          <label class="field"><span>FFT 点数 <b>N</b></span><select id="configFft"><option value="256">256</option><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option><option value="4096">4096</option><option value="8192">8192</option><option value="16384">16384</option></select></label>
+          <label class="field"><span>窗函数 <b>Window</b></span><select id="configWindow"><option value="hann">Hann</option><option value="hamming">Hamming</option><option value="blackman">Blackman</option><option value="rect">矩形窗 Rectangular</option></select></label>
+          <label class="field"><span>重叠率 <b>Overlap</b></span><select id="configOverlap"><option value="50">50%</option><option value="75">75%</option><option value="87.5">87.5%</option></select></label>
+          <label class="field"><span>滚动时间窗 <b>History</b></span><select id="configTimeWindow"><option value="1">1 秒</option><option value="3">3 秒</option><option value="5">5 秒</option><option value="10">10 秒</option></select></label>
+          <label class="field"><span>频率刻度 <b>Frequency scale</b></span><select id="configAxis"><option value="linear">线性 Linear（默认）</option><option value="log">对数 Log</option><option value="mel">Mel</option></select></label>
+          <label class="field"><span>波形手动增益 <b>No auto gain</b></span><select id="configWaveGain"><option value="1">×1 原始满刻度</option><option value="2">×2</option><option value="4">×4</option><option value="8">×8</option></select></label>
+          <label class="field wide"><span>显示频率范围 <b>Hz</b></span><div class="range-pair"><label>最低频率<input id="configFMin" type="number" min="1" max="23999" step="1" inputmode="decimal" value="40"></label><label>最高频率<input id="configFMax" type="number" min="2" max="24000" step="1" inputmode="decimal" value="16000"></label></div></label>
+          <label class="field"><span>颜色下限 <b>低能量 dB</b></span><select id="configDbMin"><option value="-120">−120 dB</option><option value="-110">−110 dB</option><option value="-100">−100 dB</option><option value="-90">−90 dB</option><option value="-80">−80 dB</option></select></label>
+          <label class="field"><span>颜色上限 <b>高能量 dB</b></span><select id="configDbMax"><option value="-40">−40 dB</option><option value="-30">−30 dB</option><option value="-20">−20 dB</option><option value="-10">−10 dB</option><option value="0">0 dB</option></select></label>
+        </div>
+        <div class="config-derived" id="configDerived"></div>
+        <div class="config-error" id="configError" role="alert"></div>
+        <div class="sheet-actions"><button class="reset-button" id="resetDefaults" type="button">恢复默认</button><button class="apply-button" type="submit">应用参数并重置分析</button></div>
+      </form>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const DEFAULT_CONFIG = Object.freeze({
+        fftSize: 4096,
+        windowType: 'hann',
+        overlap: 75,
+        timeWindow: 3,
+        freqAxis: 'linear',
+        fMin: 40,
+        fMax: 16000,
+        dbMin: -100,
+        dbMax: -20,
+        waveGain: 1
+      });
+      const WINDOW_LABELS = { hann: 'HANN', hamming: 'HAMMING', blackman: 'BLACKMAN', rect: 'RECT' };
+      const RENDER_INTERVAL_MS = 15;
+      const SPECTRUM_INTERVAL_MS = 31;
+      const READOUT_INTERVAL_MS = 90;
+      const MONO_FONT = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
+      const FREQ_AXIS_LABELS = { linear: '线性', log: '对数', mel: 'Mel' };
+
+      // Sampled from the reference Audition spectral display: deep indigo noise,
+      // violet/magenta transitions, then red, orange, yellow and pale highlights.
+      const AUDITION_RAMP = [
+        [0.000, 7, 4, 15],
+        [0.080, 18, 7, 31],
+        [0.180, 27, 8, 47],
+        [0.280, 45, 7, 69],
+        [0.400, 77, 13, 89],
+        [0.500, 98, 16, 95],
+        [0.600, 136, 7, 92],
+        [0.680, 152, 2, 84],
+        [0.760, 180, 0, 58],
+        [0.830, 208, 0, 20],
+        [0.880, 245, 41, 0],
+        [0.920, 249, 118, 36],
+        [0.960, 248, 160, 56],
+        [0.985, 248, 208, 88],
+        [1.000, 255, 239, 180]
+      ];
+
+      const CANVAS_THEMES = {
+        night: {
+          waveTop: '#ffe6b3',
+          waveMid: '#ffad5c',
+          waveLower: '#ff914f',
+          waveBottom: '#f26f5a',
+          waveShadow: 'rgba(255, 154, 80, .74)',
+          grid: 'rgba(255, 209, 153, .10)',
+          gridMinor: 'rgba(255, 209, 153, .052)',
+          zero: 'rgba(255, 185, 112, .24)',
+          label: 'rgba(190, 158, 126, .72)',
+          labelSoft: 'rgba(162, 132, 108, .62)',
+          axisText: 'rgba(188, 154, 126, .76)'
+        },
+        day: {
+          waveTop: '#79adff',
+          waveMid: '#3c7df4',
+          waveLower: '#3972ec',
+          waveBottom: '#7659e8',
+          waveShadow: 'rgba(61, 120, 243, .68)',
+          grid: 'rgba(127, 164, 214, .115)',
+          gridMinor: 'rgba(127, 164, 214, .055)',
+          zero: 'rgba(130, 184, 255, .25)',
+          label: 'rgba(132, 168, 217, .76)',
+          labelSoft: 'rgba(118, 143, 176, .68)',
+          axisText: 'rgba(132, 158, 192, .78)'
+        }
+      };
+
+      const el = {
+        waveCanvas: document.getElementById('waveCanvas'),
+        specCanvas: document.getElementById('spectrogram'),
+        waveEmpty: document.getElementById('waveEmpty'),
+        specEmpty: document.getElementById('specEmpty'),
+        statusPill: document.getElementById('statusPill'),
+        statusText: document.getElementById('statusText'),
+        dominant: document.getElementById('dominantValue'),
+        dominantUnit: document.getElementById('dominantUnit'),
+        level: document.getElementById('levelValue'),
+        levelUnit: document.getElementById('levelUnit'),
+        meterFill: document.getElementById('meterFill'),
+        sampleRate: document.getElementById('sampleRate'),
+        binSpacing: document.getElementById('binSpacing'),
+        hopSamples: document.getElementById('hopSamples'),
+        transformInfo: document.getElementById('transformInfo'),
+        waveGainLabel: document.getElementById('waveGainLabel'),
+        recState: document.getElementById('recState'),
+        recLabel: document.getElementById('recLabel'),
+        startButton: document.getElementById('startButton'),
+        startButtonText: document.getElementById('startButtonText'),
+        stopButton: document.getElementById('stopButton'),
+        message: document.getElementById('message'),
+        takeCard: document.getElementById('takeCard'),
+        takeAudio: document.getElementById('takeAudio'),
+        takeMeta: document.getElementById('takeMeta'),
+        downloadLink: document.getElementById('downloadLink'),
+        themeButton: document.getElementById('themeButton'),
+        settingsButton: document.getElementById('settingsButton'),
+        settingsLayer: document.getElementById('settingsLayer'),
+        settingsScrim: document.getElementById('settingsScrim'),
+        settingsClose: document.getElementById('settingsClose'),
+        settingsForm: document.getElementById('settingsForm'),
+        resetDefaults: document.getElementById('resetDefaults'),
+        configError: document.getElementById('configError'),
+        configDerived: document.getElementById('configDerived'),
+        configFft: document.getElementById('configFft'),
+        configWindow: document.getElementById('configWindow'),
+        configOverlap: document.getElementById('configOverlap'),
+        configTimeWindow: document.getElementById('configTimeWindow'),
+        configAxis: document.getElementById('configAxis'),
+        configWaveGain: document.getElementById('configWaveGain'),
+        configFMin: document.getElementById('configFMin'),
+        configFMax: document.getElementById('configFMax'),
+        configDbMin: document.getElementById('configDbMin'),
+        configDbMax: document.getElementById('configDbMax')
+      };
+
+      const state = {
+        phase: 'idle',
+        config: Object.assign({}, DEFAULT_CONFIG),
+        audioContext: null,
+        stream: null,
+        source: null,
+        analyser: null,
+        timeData: null,
+        captureNode: null,
+        silentGain: null,
+        captureMode: '',
+        pcmQueue: [],
+        animationId: 0,
+        lastRenderAt: 0,
+        lastSpecDrawAt: 0,
+        lastReadoutAt: 0,
+        requestToken: 0,
+        starting: false,
+        cssDpr: 1,
+        waveWidth: 0,
+        waveHeight: 0,
+        specWidth: 0,
+        specHeight: 0,
+        waveCtx: null,
+        specCtx: null,
+        sampleRateValue: 0,
+        activeFMin: DEFAULT_CONFIG.fMin,
+        activeFMax: DEFAULT_CONFIG.fMax,
+        waveRing: null,
+        waveCapacity: 0,
+        totalCaptured: 0,
+        lastAudioTime: 0,
+        hop: 1024,
+        windowValues: null,
+        coherentGain: 1,
+        fftRe: null,
+        fftIm: null,
+        stftBins: 0,
+        stftData: null,
+        stftEnds: null,
+        stftMaxFrames: 0,
+        stftHead: 0,
+        stftCount: 0,
+        stftAccum: 0,
+        stftDirty: false,
+        latestDominant: null,
+        colorLut: null,
+        specBuffer: null,
+        specBufferCtx: null,
+        specImageData: null,
+        recording: null,
+        recordingURL: '',
+        takeSequence: 0
+      };
+
+      state.waveCtx = el.waveCanvas.getContext('2d');
+      state.specCtx = el.specCanvas.getContext('2d');
+
+      function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+
+      function canvasTheme() {
+        return CANVAS_THEMES[document.documentElement.dataset.theme] || CANVAS_THEMES.night;
+      }
+
+      function applyTheme(theme, persist) {
+        const selected = theme === 'day' ? 'day' : 'night';
+        document.documentElement.dataset.theme = selected;
+        const nextLabel = selected === 'night' ? '切换到白天模式 · 白瓷朱砂' : '切换到夜间模式 · 石墨暖金';
+        el.themeButton.setAttribute('aria-label', nextLabel);
+        el.themeButton.title = nextLabel;
+        const themeMeta = document.querySelector('meta[name="theme-color"]');
+        if (themeMeta) themeMeta.setAttribute('content', selected === 'night' ? '#121316' : '#f2eee6');
+        if (persist) {
+          try { localStorage.setItem('shensi-theme-v1', selected); } catch (_) {}
+        }
+        if (state.waveWidth) drawWaveform();
+        if (state.specWidth) drawSpectrogram();
+      }
+
+      function setStatus(phase, label, message, tone = '') {
+        state.phase = phase;
+        el.statusPill.dataset.state = phase;
+        el.statusText.textContent = label;
+        if (message !== undefined) {
+          el.message.textContent = message;
+          el.message.className = 'message' + (tone ? ' ' + tone : '');
+        }
+      }
+
+      function setOverlay(visible, waveTitle, waveNote, specTitle, specNote) {
+        el.waveEmpty.classList.toggle('hidden', !visible);
+        el.specEmpty.classList.toggle('hidden', !visible);
+        if (waveTitle) el.waveEmpty.querySelector('.empty-title').textContent = waveTitle;
+        if (waveNote) el.waveEmpty.querySelector('.empty-note').textContent = waveNote;
+        if (specTitle) el.specEmpty.querySelector('.empty-title').textContent = specTitle;
+        if (specNote) el.specEmpty.querySelector('.empty-note').textContent = specNote;
+      }
+
+      function resetReadouts() {
+        el.dominant.textContent = '—';
+        el.dominantUnit.textContent = '';
+        el.level.textContent = '—';
+        el.levelUnit.textContent = '';
+        el.meterFill.style.width = '0%';
+      }
+
+      function formatFrequency(hz) {
+        if (hz >= 999.5) return (hz / 1000).toFixed(2);
+        return Math.round(hz).toString();
+      }
+
+      function formatNumber(value, digits) {
+        return Number(value).toFixed(digits).replace(/\.0+$|(\.\d*[1-9])0+$/, '$1');
+      }
+
+      function currentHop(config) {
+        return Math.max(1, Math.round(config.fftSize * (1 - config.overlap / 100)));
+      }
+
+      function makeWindow(type, size) {
+        const values = new Float32Array(size);
+        let sum = 0;
+        for (let i = 0; i < size; i += 1) {
+          const x = (2 * Math.PI * i) / (size - 1);
+          let value = 1;
+          if (type === 'hann') value = 0.5 - 0.5 * Math.cos(x);
+          else if (type === 'hamming') value = 0.54 - 0.46 * Math.cos(x);
+          else if (type === 'blackman') value = 0.42 - 0.5 * Math.cos(x) + 0.08 * Math.cos(2 * x);
+          values[i] = value;
+          sum += value;
+        }
+        return { values, mean: sum / size };
+      }
+
+      function buildColorLut() {
+        const stops = AUDITION_RAMP;
+        const lut = new Uint8Array(256 * 3);
+        for (let i = 0; i < 256; i += 1) {
+          const t = i / 255;
+          let index = 0;
+          while (index < stops.length - 2 && t > stops[index + 1][0]) index += 1;
+          const a = stops[index];
+          const b = stops[index + 1];
+          const local = clamp((t - a[0]) / (b[0] - a[0]), 0, 1);
+          lut[i * 3] = Math.round(a[1] + (b[1] - a[1]) * local);
+          lut[i * 3 + 1] = Math.round(a[2] + (b[2] - a[2]) * local);
+          lut[i * 3 + 2] = Math.round(a[3] + (b[3] - a[3]) * local);
+        }
+        state.colorLut = lut;
+      }
+
+      function updateStaticLabels() {
+        const config = state.config;
+        const sampleRate = state.sampleRateValue || 48000;
+        const binHz = sampleRate / config.fftSize;
+        const hop = currentHop(config);
+        state.activeFMin = config.fMin;
+        state.activeFMax = state.sampleRateValue ? Math.min(config.fMax, sampleRate * 0.5) : config.fMax;
+        el.transformInfo.textContent = config.fftSize + ' · ' + WINDOW_LABELS[config.windowType] + ' · ' + formatNumber(config.overlap, 1) + '%';
+        el.waveGainLabel.textContent = 'RAW FS ×' + formatNumber(config.waveGain, 1);
+        el.hopSamples.textContent = String(hop) + ' samp';
+        el.sampleRate.textContent = state.sampleRateValue ? (sampleRate / 1000).toFixed(1) + ' kHz' : '—';
+        el.binSpacing.textContent = state.sampleRateValue ? binHz.toFixed(binHz < 10 ? 2 : 1) + ' Hz' : '—';
+        el.waveCanvas.setAttribute('aria-label', '按固定满刻度幅度、手动显示倍数 ' + config.waveGain + ' 倍显示的 ' + config.timeWindow + ' 秒滚动时域波形');
+        el.specCanvas.setAttribute('aria-label', config.timeWindow + ' 秒滚动 STFT 声谱图，' + config.fftSize + ' 点 ' + WINDOW_LABELS[config.windowType] + ' 窗，' + formatNumber(config.overlap, 1) + '% 重叠，' + FREQ_AXIS_LABELS[config.freqAxis] + '频率刻度');
+      }
+
+      function validateConfig(config) {
+        const allowedFft = [256, 512, 1024, 2048, 4096, 8192, 16384];
+        const allowedWindows = ['hann', 'hamming', 'blackman', 'rect'];
+        const allowedOverlap = [50, 75, 87.5];
+        const allowedTime = [1, 3, 5, 10];
+        const allowedAxes = ['linear', 'log', 'mel'];
+        if (!allowedFft.includes(config.fftSize)) return 'FFT 点数必须是 256 到 16384 之间的 2 的幂。';
+        if (!allowedWindows.includes(config.windowType)) return '请选择有效的窗函数。';
+        if (!allowedOverlap.includes(config.overlap)) return '重叠率只能选择 50%、75% 或 87.5%。';
+        if (!allowedTime.includes(config.timeWindow)) return '请选择有效的滚动时间窗。';
+        if (!allowedAxes.includes(config.freqAxis)) return '频率刻度只能选择 Linear、Log 或 Mel。';
+        if (!(config.fMin > 0) || !(config.fMax > config.fMin)) return '频率范围必须满足 0 < 最低频率 < 最高频率。';
+        if (config.fMin >= 24000 || config.fMax > 24000) return '频率范围必须在 1 Hz 到 24000 Hz 之间；实际显示上限还受设备采样率限制。';
+        if (!(config.dbMax > config.dbMin)) return '颜色上限必须高于颜色下限。';
+        return '';
+      }
+
+      function allocateAnalysisBuffers(resetClock) {
+        const sampleRate = state.sampleRateValue;
+        if (!sampleRate) return;
+        const config = state.config;
+        const size = config.fftSize;
+        const hop = currentHop(config);
+        const windowed = makeWindow(config.windowType, size);
+        state.hop = hop;
+        state.windowValues = windowed.values;
+        state.coherentGain = windowed.mean;
+        state.fftRe = new Float32Array(size);
+        state.fftIm = new Float32Array(size);
+        state.stftBins = size / 2;
+        state.waveCapacity = Math.max(size, Math.round(sampleRate * config.timeWindow));
+        state.waveRing = new Float32Array(state.waveCapacity);
+        state.stftMaxFrames = Math.ceil(state.waveCapacity / hop) + 4;
+        state.stftData = new Float32Array(state.stftMaxFrames * state.stftBins);
+        state.stftEnds = new Float64Array(state.stftMaxFrames);
+        state.stftHead = 0;
+        state.stftCount = 0;
+        state.stftAccum = 0;
+        state.totalCaptured = 0;
+        state.latestDominant = null;
+        state.stftDirty = true;
+        if (resetClock) state.pcmQueue.length = 0;
+        state.lastAudioTime = resetClock && state.audioContext ? state.audioContext.currentTime : 0;
+        state.lastReadoutAt = 0;
+        state.lastSpecDrawAt = 0;
+      }
+
+      function setCanvasMetrics(canvas, context) {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return null;
+        state.cssDpr = Math.min(window.devicePixelRatio || 1, 3);
+        const width = Math.round(rect.width * state.cssDpr);
+        const height = Math.round(rect.height * state.cssDpr);
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+        }
+        context.setTransform(state.cssDpr, 0, 0, state.cssDpr, 0, 0);
+        return { width: rect.width, height: rect.height };
+      }
+
+      function setCanvasSizes() {
+        const wave = setCanvasMetrics(el.waveCanvas, state.waveCtx);
+        const spec = setCanvasMetrics(el.specCanvas, state.specCtx);
+        if (wave) { state.waveWidth = wave.width; state.waveHeight = wave.height; }
+        if (spec) { state.specWidth = spec.width; state.specHeight = spec.height; }
+        drawWaveform();
+        drawSpectrogram();
+      }
+
+      function wavePlotBox() {
+        const compact = state.waveWidth < 350;
+        const left = compact ? 35 : 41;
+        const right = 11;
+        const top = 9;
+        const bottom = 20;
+        return { left, right, top, bottom, width: Math.max(1, state.waveWidth - left - right), height: Math.max(1, state.waveHeight - top - bottom) };
+      }
+
+      function specPlotBox() {
+        const compact = state.specWidth < 350;
+        const left = compact ? 35 : 41;
+        const right = 17;
+        const top = 9;
+        const bottom = 22;
+        return { left, right, top, bottom, width: Math.max(1, state.specWidth - left - right), height: Math.max(1, state.specHeight - top - bottom) };
+      }
+
+      function drawWaveBackdrop(box) {
+        const ctx = state.waveCtx;
+        const palette = canvasTheme();
+        ctx.clearRect(0, 0, state.waveWidth, state.waveHeight);
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.font = '8px ' + MONO_FONT;
+        ctx.textBaseline = 'middle';
+        const levels = [1, 0.5, 0, -0.5, -1];
+        const labels = ['+1.0', '+0.5', '0', '−0.5', '−1.0'];
+        levels.forEach((level, index) => {
+          const y = Math.round(box.top + (1 - (level + 1) / 2) * box.height) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(box.left, y);
+          ctx.lineTo(box.left + box.width, y);
+          ctx.strokeStyle = level === 0 ? palette.zero : palette.grid;
+          ctx.stroke();
+          ctx.fillStyle = level === 0 ? palette.label : palette.labelSoft;
+          ctx.textAlign = 'right';
+          ctx.fillText(labels[index], box.left - 6, y);
+        });
+        for (let i = 0; i <= 6; i += 1) {
+          const x = Math.round(box.left + box.width * i / 6) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, box.top);
+          ctx.lineTo(x, box.top + box.height);
+          ctx.strokeStyle = i % 2 === 0 ? palette.grid : palette.gridMinor;
+          ctx.stroke();
+        }
+        const seconds = state.config.timeWindow;
+        const ticks = [
+          { f: 0, label: '−' + formatNumber(seconds, 1) + 's', align: 'left' },
+          { f: 1 / 3, label: '−' + formatNumber(seconds * 2 / 3, 1) + 's', align: 'center' },
+          { f: 2 / 3, label: '−' + formatNumber(seconds / 3, 1) + 's', align: 'center' },
+          { f: 1, label: 'NOW', align: 'right' }
+        ];
+        ctx.fillStyle = palette.axisText;
+        ticks.forEach((tick) => {
+          ctx.textAlign = tick.align;
+          ctx.fillText(tick.label, box.left + box.width * tick.f, box.top + box.height + 13);
+        });
+        ctx.restore();
+      }
+
+      function drawWaveform() {
+        if (!state.waveWidth || !state.waveHeight) return;
+        const ctx = state.waveCtx;
+        const palette = canvasTheme();
+        const box = wavePlotBox();
+        drawWaveBackdrop(box);
+        const ring = state.waveRing;
+        if (!ring || !state.waveCapacity) return;
+        const capacity = state.waveCapacity;
+        const head = state.totalCaptured % capacity;
+        const centerY = box.top + box.height / 2;
+        const halfHeight = box.height / 2;
+        const columns = Math.max(1, Math.floor(box.width));
+        const samplesPerColumn = capacity / columns;
+        const gain = state.config.waveGain;
+        const path = new Path2D();
+        for (let column = 0; column < columns; column += 1) {
+          const startOffset = Math.floor(column * samplesPerColumn);
+          const endOffset = Math.max(startOffset + 1, Math.floor((column + 1) * samplesPerColumn));
+          let minimum = 1;
+          let maximum = -1;
+          for (let offset = startOffset; offset < endOffset; offset += 1) {
+            const value = ring[(head + offset) % capacity];
+            if (value < minimum) minimum = value;
+            if (value > maximum) maximum = value;
+          }
+          const scaledMin = clamp(minimum * gain, -1, 1);
+          const scaledMax = clamp(maximum * gain, -1, 1);
+          let yTop = centerY - scaledMax * halfHeight;
+          let yBottom = centerY - scaledMin * halfHeight;
+          if (yBottom - yTop < 1.1) {
+            const middle = (yTop + yBottom) * 0.5;
+            yTop = middle - 0.55;
+            yBottom = middle + 0.55;
+          }
+          const x = box.left + (column + 0.5) * box.width / columns;
+          path.moveTo(x, yTop);
+          path.lineTo(x, yBottom);
+        }
+        const gradient = ctx.createLinearGradient(0, box.top, 0, box.top + box.height);
+        gradient.addColorStop(0, palette.waveTop);
+        gradient.addColorStop(0.45, palette.waveMid);
+        gradient.addColorStop(0.55, palette.waveLower);
+        gradient.addColorStop(1, palette.waveBottom);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(box.left, box.top - 2, box.width, box.height + 4);
+        ctx.clip();
+        ctx.lineCap = 'round';
+        ctx.lineWidth = Math.max(1.05, Math.min(1.4, box.width / columns));
+        ctx.strokeStyle = gradient;
+        ctx.globalAlpha = 0.8;
+        ctx.shadowColor = palette.waveShadow;
+        ctx.shadowBlur = 7;
+        ctx.stroke(path);
+        ctx.globalAlpha = 1;
+        ctx.shadowBlur = 0;
+        ctx.stroke(path);
+        ctx.restore();
+      }
+
+      function fftInPlace(real, imag) {
+        const n = real.length;
+        let j = 0;
+        for (let i = 1; i < n; i += 1) {
+          let bit = n >> 1;
+          while (j & bit) { j ^= bit; bit >>= 1; }
+          j ^= bit;
+          if (i < j) {
+            let temp = real[i]; real[i] = real[j]; real[j] = temp;
+            temp = imag[i]; imag[i] = imag[j]; imag[j] = temp;
+          }
+        }
+        for (let length = 2; length <= n; length <<= 1) {
+          const angle = -2 * Math.PI / length;
+          const wStepRe = Math.cos(angle);
+          const wStepIm = Math.sin(angle);
+          const half = length >> 1;
+          for (let start = 0; start < n; start += length) {
+            let wRe = 1;
+            let wIm = 0;
+            for (let k = 0; k < half; k += 1) {
+              const a = start + k;
+              const b = a + half;
+              const vRe = real[b] * wRe - imag[b] * wIm;
+              const vIm = real[b] * wIm + imag[b] * wRe;
+              const uRe = real[a];
+              const uIm = imag[a];
+              real[a] = uRe + vRe;
+              imag[a] = uIm + vIm;
+              real[b] = uRe - vRe;
+              imag[b] = uIm - vIm;
+              const nextRe = wRe * wStepRe - wIm * wStepIm;
+              wIm = wRe * wStepIm + wIm * wStepRe;
+              wRe = nextRe;
+            }
+          }
+        }
+      }
+
+      function computeStftFrame(endSample) {
+        const size = state.config.fftSize;
+        const real = state.fftRe;
+        const imag = state.fftIm;
+        const ring = state.waveRing;
+        const capacity = state.waveCapacity;
+        const windowValues = state.windowValues;
+        const first = endSample - size;
+        for (let i = 0; i < size; i += 1) {
+          real[i] = ring[(first + i) % capacity] * windowValues[i];
+          imag[i] = 0;
+        }
+        fftInPlace(real, imag);
+        const bins = state.stftBins;
+        const base = state.stftHead * bins;
+        const data = state.stftData;
+        const amplitudeScale = 1 / (size * state.coherentGain);
+        for (let k = 0; k < bins; k += 1) {
+          const magnitude = Math.sqrt(real[k] * real[k] + imag[k] * imag[k]) * amplitudeScale * (k === 0 ? 1 : 2);
+          data[base + k] = 20 * Math.log10(Math.max(magnitude, 1e-7));
+        }
+        state.stftEnds[state.stftHead] = endSample;
+        state.stftHead = (state.stftHead + 1) % state.stftMaxFrames;
+        if (state.stftCount < state.stftMaxFrames) state.stftCount += 1;
+        state.stftDirty = true;
+
+        const binHz = state.sampleRateValue / size;
+        const firstBin = Math.max(1, Math.ceil(state.activeFMin / binHz));
+        const lastBin = Math.min(bins - 2, Math.floor(state.activeFMax / binHz));
+        let peakBin = -1;
+        let peakDb = -Infinity;
+        for (let k = firstBin; k <= lastBin; k += 1) {
+          const db = data[base + k];
+          if (db > peakDb) { peakDb = db; peakBin = k; }
+        }
+        if (peakBin > 0 && peakDb > state.config.dbMin + 22) {
+          const left = data[base + peakBin - 1];
+          const center = peakDb;
+          const right = data[base + peakBin + 1];
+          const denominator = left - 2 * center + right;
+          const offset = Math.abs(denominator) > 1e-9 ? clamp(0.5 * (left - right) / denominator, -0.5, 0.5) : 0;
+          state.latestDominant = { hz: (peakBin + offset) * binHz, db: peakDb };
+        } else {
+          state.latestDominant = null;
+        }
+      }
+
+      function appendCapturedSamples(samples) {
+        const capacity = state.waveCapacity;
+        const ring = state.waveRing;
+        let write = state.totalCaptured % capacity;
+        const count = samples.length;
+        for (let i = 0; i < count; i += 1) {
+          ring[write] = samples[i];
+          write += 1;
+          if (write === capacity) write = 0;
+        }
+        state.totalCaptured += count;
+        state.stftAccum += count;
+        while (state.stftAccum >= state.hop) {
+          state.stftAccum -= state.hop;
+          const endSample = state.totalCaptured - state.stftAccum;
+          if (endSample >= state.config.fftSize) computeStftFrame(endSample);
+        }
+      }
+
+      function captureAudio() {
+        if (state.captureMode === 'worklet') {
+          const queue = state.pcmQueue;
+          if (queue.length && state.waveRing) {
+            for (let i = 0; i < queue.length; i += 1) appendCapturedSamples(queue[i]);
+            queue.length = 0;
+          }
+          return;
+        }
+        if (!state.analyser || !state.audioContext || !state.waveRing || !state.sampleRateValue) return;
+        const now = state.audioContext.currentTime;
+        if (!state.lastAudioTime) {
+          state.lastAudioTime = now;
+          return;
+        }
+        const elapsed = now - state.lastAudioTime;
+        if (elapsed <= 0) return;
+        state.lastAudioTime = now;
+        state.analyser.getFloatTimeDomainData(state.timeData);
+        const newSamples = clamp(Math.round(elapsed * state.sampleRateValue), 1, Math.min(state.timeData.length, state.waveCapacity));
+        appendCapturedSamples(state.timeData.subarray(state.timeData.length - newSamples));
+      }
+
+      function hzToMel(hz) { return 2595 * Math.log10(1 + hz / 700); }
+      function melToHz(mel) { return 700 * (Math.pow(10, mel / 2595) - 1); }
+
+      function frequencyRatioFor(frequency) {
+        const axis = state.config.freqAxis;
+        if (axis === 'linear') return (frequency - state.activeFMin) / (state.activeFMax - state.activeFMin);
+        if (axis === 'mel') return (hzToMel(frequency) - hzToMel(state.activeFMin)) / (hzToMel(state.activeFMax) - hzToMel(state.activeFMin));
+        return Math.log(frequency / state.activeFMin) / Math.log(state.activeFMax / state.activeFMin);
+      }
+
+      function frequencyTicks() {
+        const min = state.activeFMin;
+        const max = state.activeFMax;
+        if (state.config.freqAxis === 'log') {
+          return [50, 100, 200, 500, 1000, 2000, 5000, 10000, 16000, 20000].filter((hz) => hz >= min && hz <= max);
+        }
+        if (state.config.freqAxis === 'mel') {
+          return [100, 250, 500, 1000, 2000, 4000, 8000, 16000, 20000].filter((hz) => hz >= min && hz <= max);
+        }
+        const rawStep = (max - min) / 8;
+        const power = Math.pow(10, Math.floor(Math.log10(Math.max(rawStep, 1))));
+        const normalized = rawStep / power;
+        const nice = normalized <= 1 ? 1 : normalized <= 2 ? 2 : normalized <= 5 ? 5 : 10;
+        const step = nice * power;
+        const ticks = [];
+        for (let value = Math.ceil(min / step) * step; value <= max + step * 1e-6; value += step) ticks.push(value);
+        return ticks;
+      }
+
+      function drawSpecBackdrop(box) {
+        const ctx = state.specCtx;
+        ctx.clearRect(0, 0, state.specWidth, state.specHeight);
+        ctx.save();
+        ctx.lineWidth = 1;
+        ctx.font = '8px ' + MONO_FONT;
+        ctx.textBaseline = 'middle';
+        const ticks = frequencyTicks();
+        let lastLabelY = Infinity;
+        ticks.forEach((hz) => {
+          const ratio = frequencyRatioFor(hz);
+          if (ratio < -1e-6 || ratio > 1 + 1e-6) return;
+          const y = Math.round(box.top + (1 - ratio) * box.height) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(box.left, y);
+          ctx.lineTo(box.left + box.width, y);
+          ctx.strokeStyle = 'rgba(163, 140, 190, 0.085)';
+          ctx.stroke();
+          if (lastLabelY - y >= 11 || !Number.isFinite(lastLabelY)) {
+            const label = hz >= 1000 ? formatNumber(hz / 1000, hz >= 10000 ? 0 : 1) + 'k' : String(Math.round(hz));
+            ctx.fillStyle = 'rgba(171, 153, 190, 0.8)';
+            ctx.textAlign = 'right';
+            ctx.fillText(label, box.left - 6, y);
+            lastLabelY = y;
+          }
+        });
+        for (let i = 0; i <= 6; i += 1) {
+          const x = Math.round(box.left + box.width * i / 6) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, box.top);
+          ctx.lineTo(x, box.top + box.height);
+          ctx.strokeStyle = i % 2 === 0 ? 'rgba(159, 137, 186, 0.10)' : 'rgba(159, 137, 186, 0.05)';
+          ctx.stroke();
+        }
+        const seconds = state.config.timeWindow;
+        const timeTicks = [
+          { f: 0, label: '−' + formatNumber(seconds, 1) + 's', align: 'left' },
+          { f: 1 / 3, label: '−' + formatNumber(seconds * 2 / 3, 1) + 's', align: 'center' },
+          { f: 2 / 3, label: '−' + formatNumber(seconds / 3, 1) + 's', align: 'center' },
+          { f: 1, label: 'NOW', align: 'right' }
+        ];
+        ctx.fillStyle = 'rgba(171, 153, 190, 0.76)';
+        timeTicks.forEach((tick) => {
+          ctx.textAlign = tick.align;
+          ctx.fillText(tick.label, box.left + box.width * tick.f, box.top + box.height + 13);
+        });
+        ctx.restore();
+      }
+
+      function drawColorBar(box) {
+        const ctx = state.specCtx;
+        const x = box.left + box.width + 7;
+        const gradient = ctx.createLinearGradient(0, box.top + box.height, 0, box.top);
+        AUDITION_RAMP.forEach((stop) => gradient.addColorStop(stop[0], 'rgb(' + stop[1] + ',' + stop[2] + ',' + stop[3] + ')'));
+        ctx.save();
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, box.top, 5, box.height, 2.5);
+        else ctx.rect(x, box.top, 5, box.height);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(214, 174, 222, .28)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function frequencyAtRatio(ratio) {
+        if (state.config.freqAxis === 'linear') return state.activeFMin + (state.activeFMax - state.activeFMin) * ratio;
+        if (state.config.freqAxis === 'mel') return melToHz(hzToMel(state.activeFMin) + (hzToMel(state.activeFMax) - hzToMel(state.activeFMin)) * ratio);
+        return state.activeFMin * Math.pow(state.activeFMax / state.activeFMin, ratio);
+      }
+
+      function buildRowMap(height) {
+        const map = new Array(height);
+        const bins = state.stftBins;
+        const binHz = state.sampleRateValue / state.config.fftSize;
+        for (let y = 0; y < height; y += 1) {
+          const lowRatio = (height - 1 - y) / height;
+          const highRatio = (height - y) / height;
+          const lowBin = frequencyAtRatio(lowRatio) / binHz;
+          const highBin = frequencyAtRatio(highRatio) / binHz;
+          if (highBin - lowBin < 1) {
+            const position = clamp((lowBin + highBin) * 0.5, 0, bins - 1.001);
+            const lower = Math.floor(position);
+            map[y] = { interpolate: true, low: lower, high: Math.min(lower + 1, bins - 1), fraction: position - lower };
+          } else {
+            map[y] = { interpolate: false, low: clamp(Math.floor(lowBin), 0, bins - 1), high: clamp(Math.ceil(highBin), 0, bins - 1), fraction: 0 };
+          }
+        }
+        return map;
+      }
+
+      function drawSpectrogram() {
+        if (!state.specWidth || !state.specHeight) return;
+        const ctx = state.specCtx;
+        const box = specPlotBox();
+        drawSpecBackdrop(box);
+        drawColorBar(box);
+        if (!state.stftCount || !state.stftData || !state.sampleRateValue) return;
+
+        const pixelWidth = Math.max(1, Math.floor(box.width));
+        const pixelHeight = Math.max(1, Math.floor(box.height));
+        if (!state.specBuffer) {
+          state.specBuffer = document.createElement('canvas');
+          state.specBufferCtx = state.specBuffer.getContext('2d');
+        }
+        if (state.specBuffer.width !== pixelWidth || state.specBuffer.height !== pixelHeight) {
+          state.specBuffer.width = pixelWidth;
+          state.specBuffer.height = pixelHeight;
+          state.specImageData = state.specBufferCtx.createImageData(pixelWidth, pixelHeight);
+        }
+
+        const maxFrames = state.stftMaxFrames;
+        const count = state.stftCount;
+        const oldest = (state.stftHead - count + maxFrames) % maxFrames;
+        const ends = state.stftEnds;
+        const endAt = (logical) => ends[(oldest + logical) % maxFrames];
+        const firstEnd = endAt(0);
+        const newestEnd = endAt(count - 1);
+        const halfHop = state.hop * 0.5;
+        const selected = new Int32Array(pixelWidth);
+        for (let x = 0; x < pixelWidth; x += 1) {
+          const age = (1 - (x + 0.5) / pixelWidth) * state.waveCapacity;
+          const target = state.totalCaptured - age;
+          if (target < firstEnd - halfHop) {
+            selected[x] = -1;
+          } else if (target >= newestEnd) {
+            selected[x] = (oldest + count - 1) % maxFrames;
+          } else {
+            let low = 0;
+            let high = count - 1;
+            while (low < high) {
+              const middle = (low + high) >> 1;
+              if (endAt(middle) < target) low = middle + 1;
+              else high = middle;
+            }
+            if (low > 0 && Math.abs(endAt(low - 1) - target) <= Math.abs(endAt(low) - target)) low -= 1;
+            selected[x] = (oldest + low) % maxFrames;
+          }
+        }
+
+        const bins = state.stftBins;
+        const data = state.stftData;
+        const rowMap = buildRowMap(pixelHeight);
+        const cache = new Map();
+        const rowsByX = new Array(pixelWidth);
+        const dbMin = state.config.dbMin;
+        const dbSpan = state.config.dbMax - dbMin;
+        for (let x = 0; x < pixelWidth; x += 1) {
+          const frameIndex = selected[x];
+          if (frameIndex < 0) { rowsByX[x] = null; continue; }
+          let rows = cache.get(frameIndex);
+          if (!rows) {
+            rows = new Float32Array(pixelHeight);
+            const base = frameIndex * bins;
+            for (let y = 0; y < pixelHeight; y += 1) {
+              const entry = rowMap[y];
+              let db;
+              if (entry.interpolate) db = data[base + entry.low] * (1 - entry.fraction) + data[base + entry.high] * entry.fraction;
+              else {
+                db = -Infinity;
+                for (let k = entry.low; k <= entry.high; k += 1) {
+                  const value = data[base + k];
+                  if (value > db) db = value;
+                }
+              }
+              rows[y] = clamp((db - dbMin) / dbSpan, 0, 1);
+            }
+            cache.set(frameIndex, rows);
+          }
+          rowsByX[x] = rows;
+        }
+
+        const image = state.specImageData;
+        const pixels = image.data;
+        const lut = state.colorLut;
+        for (let y = 0; y < pixelHeight; y += 1) {
+          for (let x = 0; x < pixelWidth; x += 1) {
+            const p = (y * pixelWidth + x) * 4;
+            const rows = rowsByX[x];
+            if (!rows) {
+              pixels[p] = 0; pixels[p + 1] = 0; pixels[p + 2] = 0; pixels[p + 3] = 0;
+              continue;
+            }
+            const colorIndex = Math.round(rows[y] * 255) * 3;
+            pixels[p] = lut[colorIndex];
+            pixels[p + 1] = lut[colorIndex + 1];
+            pixels[p + 2] = lut[colorIndex + 2];
+            pixels[p + 3] = 255;
+          }
+        }
+        state.specBufferCtx.putImageData(image, 0, 0);
+        ctx.save();
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(state.specBuffer, box.left, box.top, box.width, box.height);
+        ctx.restore();
+
+        // 在热图上保留很淡的参考网格。
+        ctx.save();
+        ctx.lineWidth = 1;
+        frequencyTicks().forEach((hz) => {
+          const ratio = frequencyRatioFor(hz);
+          if (ratio < 0 || ratio > 1) return;
+          const y = Math.round(box.top + (1 - ratio) * box.height) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(box.left, y);
+          ctx.lineTo(box.left + box.width, y);
+          ctx.strokeStyle = 'rgba(226, 190, 232, 0.085)';
+          ctx.stroke();
+        });
+        for (let i = 0; i <= 6; i += 1) {
+          const x = Math.round(box.left + box.width * i / 6) + 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x, box.top);
+          ctx.lineTo(x, box.top + box.height);
+          ctx.strokeStyle = 'rgba(226, 190, 232, 0.06)';
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function updateReadouts(timestamp) {
+        if (state.latestDominant) {
+          el.dominant.textContent = formatFrequency(state.latestDominant.hz);
+          el.dominantUnit.textContent = state.latestDominant.hz >= 999.5 ? 'kHz' : 'Hz';
+        } else {
+          el.dominant.textContent = '—';
+          el.dominantUnit.textContent = '';
+        }
+        let sum = 0;
+        const available = state.waveRing ? Math.min(state.totalCaptured, 4096) : 0;
+        if (available > 0) {
+          const start = state.totalCaptured - available;
+          for (let i = 0; i < available; i += 1) {
+            const value = state.waveRing[(start + i) % state.waveCapacity];
+            sum += value * value;
+          }
+        }
+        const rms = available > 0 ? Math.sqrt(sum / available) : 0;
+        const rmsDb = rms > 1e-6 ? 20 * Math.log10(rms) : -120;
+        el.level.textContent = rmsDb <= -100 ? '−∞' : (rmsDb > 0 ? '+' : '') + rmsDb.toFixed(1);
+        el.levelUnit.textContent = 'dBFS';
+        el.meterFill.style.width = (clamp((rmsDb + 72) / 72, 0, 1) * 100).toFixed(1) + '%';
+        state.lastReadoutAt = timestamp;
+      }
+
+      function nextFrame(timestamp) {
+        if (state.phase !== 'running' || !state.captureMode) return;
+        if (!state.lastRenderAt || timestamp - state.lastRenderAt >= RENDER_INTERVAL_MS) {
+          state.lastRenderAt = timestamp;
+          captureAudio();
+          drawWaveform();
+          if (state.stftDirty && (!state.lastSpecDrawAt || timestamp - state.lastSpecDrawAt >= SPECTRUM_INTERVAL_MS)) {
+            state.lastSpecDrawAt = timestamp;
+            state.stftDirty = false;
+            drawSpectrogram();
+          }
+          if (!state.lastReadoutAt || timestamp - state.lastReadoutAt >= READOUT_INTERVAL_MS) updateReadouts(timestamp);
+        }
+        state.animationId = requestAnimationFrame(nextFrame);
+      }
+
+      function fillSettingsForm(config) {
+        el.configFft.value = String(config.fftSize);
+        el.configWindow.value = config.windowType;
+        el.configOverlap.value = String(config.overlap);
+        el.configTimeWindow.value = String(config.timeWindow);
+        el.configAxis.value = config.freqAxis;
+        el.configWaveGain.value = String(config.waveGain);
+        el.configFMin.value = String(config.fMin);
+        el.configFMax.value = String(config.fMax);
+        el.configDbMin.value = String(config.dbMin);
+        el.configDbMax.value = String(config.dbMax);
+        updateConfigPreview();
+      }
+
+      function readSettingsForm() {
+        return {
+          fftSize: Number(el.configFft.value),
+          windowType: el.configWindow.value,
+          overlap: Number(el.configOverlap.value),
+          timeWindow: Number(el.configTimeWindow.value),
+          freqAxis: el.configAxis.value,
+          fMin: Number(el.configFMin.value),
+          fMax: Number(el.configFMax.value),
+          dbMin: Number(el.configDbMin.value),
+          dbMax: Number(el.configDbMax.value),
+          waveGain: Number(el.configWaveGain.value)
+        };
+      }
+
+      function updateConfigPreview() {
+        const config = readSettingsForm();
+        const error = validateConfig(config);
+        if (error) {
+          el.configDerived.textContent = '请先修正参数范围。';
+          return;
+        }
+        const sampleRate = state.sampleRateValue || 48000;
+        const binHz = sampleRate / config.fftSize;
+        const hop = currentHop(config);
+        const frameMs = config.fftSize / sampleRate * 1000;
+        const hopMs = hop / sampleRate * 1000;
+        const effectiveMax = Math.min(config.fMax, sampleRate * 0.5);
+        el.configDerived.textContent = FREQ_AXIS_LABELS[config.freqAxis] + '刻度 · 频率间隔 ' + binHz.toFixed(binHz < 10 ? 2 : 1) + ' Hz · 帧长 ' + frameMs.toFixed(1) + ' ms · 帧移 ' + hop + ' 采样（' + hopMs.toFixed(1) + ' ms）· 约 ' + (1000 / hopMs).toFixed(1) + ' 列/秒 · 实际频率上限 ' + formatNumber(effectiveMax / 1000, effectiveMax % 1000 === 0 ? 0 : 1) + ' kHz';
+      }
+
+      function openSettings() {
+        fillSettingsForm(state.config);
+        el.configError.textContent = '';
+        el.settingsLayer.hidden = false;
+        el.settingsClose.focus({ preventScroll: true });
+      }
+
+      function closeSettings() {
+        el.settingsLayer.hidden = true;
+        el.settingsButton.focus({ preventScroll: true });
+      }
+
+      function applySettings(event) {
+        event.preventDefault();
+        const next = readSettingsForm();
+        const error = validateConfig(next);
+        if (error) {
+          el.configError.textContent = error;
+          return;
+        }
+        if (state.sampleRateValue) {
+          const nyquist = state.sampleRateValue * 0.5;
+          if (next.fMin >= nyquist) {
+            el.configError.textContent = '最低频率必须低于当前设备采样率的一半（' + formatNumber(nyquist, 0) + ' Hz）。';
+            return;
+          }
+          if (next.fMax > nyquist) next.fMax = nyquist;
+        }
+        const wasRunning = state.phase === 'running';
+        state.config = next;
+        buildColorLut();
+        updateStaticLabels();
+        if (wasRunning) {
+          allocateAnalysisBuffers(true);
+          resetReadouts();
+          el.message.textContent = '已应用新的分析参数，波形与声谱图历史已重置；录音继续进行。';
+          el.message.className = 'message';
+        } else {
+          drawWaveform();
+          drawSpectrogram();
+        }
+        state.specBuffer = null;
+        state.specBufferCtx = null;
+        state.specImageData = null;
+        closeSettings();
+      }
+
+      function friendlyError(error) {
+        const name = error && error.name ? error.name : '';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') return '麦克风权限没有开启。请在 Safari 的网站设置中允许麦克风；如果是主屏幕 App，请到 iPhone“设置”里检查麦克风权限，然后重试。';
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return '这台设备上没有找到可用的麦克风。';
+        if (name === 'NotReadableError' || name === 'TrackStartError') return '暂时无法读取麦克风，它可能正被通话或其他应用占用。请关闭占用后重试。';
+        if (name === 'OverconstrainedError') return '麦克风不支持所请求的音频参数，请刷新页面后重试。';
+        return '无法开始分析。请确认页面通过 HTTPS 打开，并刷新页面后重试。';
+      }
+
+      async function startOrResume() {
+        if (state.starting || state.phase === 'running' || state.phase === 'requesting') return;
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        const secure = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AudioContextClass || !secure) {
+          setStatus('error', '无法使用', '这个浏览器无法访问麦克风，或页面不是 HTTPS。请把整个网站部署到 HTTPS 后再用 iPhone Safari 打开。', 'error');
+          el.startButton.disabled = false;
+          el.startButtonText.textContent = '重新尝试';
+          return;
+        }
+        state.starting = true;
+        const requestToken = ++state.requestToken;
+        el.startButton.disabled = true;
+        el.startButtonText.textContent = '正在准备…';
+        el.stopButton.disabled = false;
+        try {
+          if (!state.audioContext) {
+            state.audioContext = new AudioContextClass();
+            state.audioContext.addEventListener('statechange', handleAudioStateChange);
+          }
+          const resumePromise = state.audioContext.resume();
+          resumePromise.catch(() => {});
+          if (state.phase === 'paused' && state.stream && state.captureMode) {
+            await resumePromise;
+            const take = state.recording;
+            if (take && take.recorder.state === 'paused') { try { take.recorder.resume(); } catch (_) {} }
+            beginRunning();
+            return;
+          }
+          setStatus('requesting', '请求权限', '如果出现麦克风授权提示，请选择“允许”。', 'warn');
+          setOverlay(true, '等待麦克风授权', '请在系统提示中允许访问麦克风。', '声谱图等待输入', '获得原始采样后开始连续 STFT。');
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
+          if (requestToken !== state.requestToken) { stream.getTracks().forEach((track) => track.stop()); return; }
+          await resumePromise;
+          if (requestToken !== state.requestToken) return;
+          state.stream = stream;
+          state.source = state.audioContext.createMediaStreamSource(stream);
+          state.sampleRateValue = state.audioContext.sampleRate;
+          state.captureMode = '';
+          state.pcmQueue = [];
+          if (state.audioContext.audioWorklet && typeof AudioWorkletNode !== 'undefined') {
+            try {
+              const moduleTimeout = new Promise((resolve) => setTimeout(() => resolve(false), 1100));
+              const moduleLoaded = await Promise.race([state.audioContext.audioWorklet.addModule('./pcm-worklet.js').then(() => true), moduleTimeout]);
+              if (requestToken !== state.requestToken) return;
+              if (!moduleLoaded) throw new Error('worklet module load timed out');
+              const captureNode = new AudioWorkletNode(state.audioContext, 'pcm-tap', { numberOfInputs: 1, numberOfOutputs: 1, channelCount: 1, channelCountMode: 'explicit', processorOptions: { chunkSize: 512 } });
+              const silentGain = state.audioContext.createGain();
+              silentGain.gain.value = 0;
+              captureNode.port.onmessage = (event) => { if (event.data instanceof Float32Array) state.pcmQueue.push(event.data); };
+              state.source.connect(captureNode);
+              captureNode.connect(silentGain);
+              silentGain.connect(state.audioContext.destination);
+              state.captureNode = captureNode;
+              state.silentGain = silentGain;
+              state.captureMode = 'worklet';
+            } catch (captureError) {
+              console.info('AudioWorklet unavailable; using AnalyserNode capture:', captureError.message);
+            }
+          }
+          if (!state.captureMode) {
+            state.analyser = state.audioContext.createAnalyser();
+            state.analyser.fftSize = 4096;
+            state.analyser.smoothingTimeConstant = 0;
+            state.source.connect(state.analyser);
+            state.timeData = new Float32Array(state.analyser.fftSize);
+            state.captureMode = 'analyser';
+          }
+          updateStaticLabels();
+          allocateAnalysisBuffers(true);
+          updateConfigPreview();
+          startRecorder(stream);
+          beginRunning();
+        } catch (error) {
+          if (requestToken !== state.requestToken) return;
+          console.error('Unable to start microphone analysis:', error);
+          releaseAudio();
+          setStatus('error', '未能开始', friendlyError(error), 'error');
+          el.startButton.disabled = false;
+          el.startButtonText.textContent = '重新尝试';
+          el.stopButton.disabled = true;
+          setOverlay(true, '麦克风未连接', '请检查提示后重试。', '声谱图离线', '麦克风恢复后重新开始分析。');
+          resetReadouts();
+          drawWaveform();
+          drawSpectrogram();
+        } finally {
+          if (requestToken === state.requestToken) state.starting = false;
+        }
+      }
+
+      function handleAudioStateChange() {
+        const context = state.audioContext;
+        if (!context || state.phase !== 'running') return;
+        if (context.state === 'suspended' || context.state === 'interrupted') {
+          cancelAnimationFrame(state.animationId);
+          state.animationId = 0;
+          state.phase = 'paused';
+          el.statusPill.dataset.state = 'paused';
+          el.statusText.textContent = '已暂停';
+          el.startButton.disabled = false;
+          el.startButtonText.textContent = '继续分析';
+          setOverlay(true, '信号被系统暂停', '点击“继续分析”恢复。', 'STFT 已暂停', '点击“继续分析”从当前时刻继续。');
+          el.message.textContent = '实时分析被通话、Siri 或其他应用中断。点击“继续分析”恢复。';
+          el.message.className = 'message warn';
+          const take = state.recording;
+          if (take && take.recorder.state === 'recording' && typeof take.recorder.pause === 'function') {
+            try { take.recorder.pause(); setRecorderIndicator('paused'); } catch (_) {}
+          }
+        }
+      }
+
+      function beginRunning() {
+        cancelAnimationFrame(state.animationId);
+        setStatus('running', '正在分析', '固定幅度波形从右侧进入并向左滚动；下方每个声谱图像素列都来自连续的窗函数 FFT。右上角按钮可修改 STFT 参数。');
+        el.startButton.disabled = true;
+        el.startButtonText.textContent = '正在分析';
+        el.stopButton.disabled = false;
+        setOverlay(false);
+        const take = state.recording;
+        if (take && take.recorder.state === 'recording') setRecorderIndicator('recording');
+        state.lastRenderAt = 0;
+        state.lastSpecDrawAt = 0;
+        state.lastReadoutAt = 0;
+        state.animationId = requestAnimationFrame(nextFrame);
+      }
+
+      function stopAnalysis(message, tone = '') {
+        state.requestToken += 1;
+        state.starting = false;
+        cancelAnimationFrame(state.animationId);
+        state.animationId = 0;
+        stopActiveRecorder();
+        setRecorderIndicator('idle');
+        releaseAudio();
+        resetReadouts();
+        updateStaticLabels();
+        drawWaveform();
+        drawSpectrogram();
+        setStatus('idle', '已停止', message || '分析已停止，麦克风已释放。', tone);
+        el.startButton.disabled = false;
+        el.startButtonText.textContent = '重新开始';
+        el.stopButton.disabled = true;
+        setOverlay(true, '准备采样', '点击下方按钮，新波形会从右侧进入并向左滚动。', '声谱图待机', '再次开始后，这里显示连续的 STFT 时间—频率能量。');
+      }
+
+      function setRecorderIndicator(mode) {
+        el.recState.classList.toggle('active', mode === 'recording');
+        el.recState.classList.toggle('paused', mode === 'paused');
+        el.recLabel.textContent = mode === 'recording' ? '录音中' : mode === 'paused' ? '录音暂停' : '同步录音';
+      }
+
+      function pickRecorderMimeType() {
+        if (typeof MediaRecorder.isTypeSupported !== 'function') return '';
+        const candidates = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+        return candidates.find((type) => MediaRecorder.isTypeSupported(type)) || '';
+      }
+
+      function startRecorder(stream) {
+        if (!('MediaRecorder' in window)) { el.recState.style.display = 'none'; return; }
+        const mimeType = pickRecorderMimeType();
+        let recorder = null;
+        try { recorder = new MediaRecorder(stream, mimeType ? { mimeType, audioBitsPerSecond: 128000 } : { audioBitsPerSecond: 128000 }); }
+        catch (firstError) {
+          try { recorder = new MediaRecorder(stream); }
+          catch (_) { el.recState.style.display = 'none'; return; }
+        }
+        if (state.recordingURL) URL.revokeObjectURL(state.recordingURL);
+        state.recordingURL = '';
+        el.takeAudio.pause();
+        el.takeAudio.removeAttribute('src');
+        el.takeAudio.load();
+        el.takeCard.hidden = true;
+        const take = { id: ++state.takeSequence, recorder, chunks: [], mimeType: recorder.mimeType || mimeType || 'audio/webm', startedAt: performance.now() };
+        state.recording = take;
+        el.recState.style.display = '';
+        recorder.ondataavailable = (event) => { if (event.data && event.data.size > 0) take.chunks.push(event.data); };
+        recorder.onerror = (event) => console.info('MediaRecorder could not continue:', event && event.error ? event.error.name : 'unknown');
+        recorder.onstop = () => finishRecorder(take);
+        try { recorder.start(1000); }
+        catch (firstError) {
+          try { recorder.start(); }
+          catch (_) { state.recording = null; el.recState.style.display = 'none'; return; }
+        }
+        setRecorderIndicator('recording');
+      }
+
+      function stopActiveRecorder() {
+        const take = state.recording;
+        if (!take || take.recorder.state === 'inactive') return;
+        try { take.recorder.stop(); } catch (_) {}
+      }
+
+      function finishRecorder(take) {
+        if (state.recording !== take) return;
+        state.recording = null;
+        setRecorderIndicator('idle');
+        const blob = new Blob(take.chunks, { type: take.mimeType || 'audio/webm' });
+        if (!blob.size) return;
+        const duration = Math.max(0, (performance.now() - take.startedAt) / 1000);
+        const url = URL.createObjectURL(blob);
+        state.recordingURL = url;
+        el.takeAudio.src = url;
+        el.takeAudio.load();
+        const extension = /mp4|m4a|aac/i.test(take.mimeType) ? 'm4a' : /webm/i.test(take.mimeType) ? 'webm' : /ogg/i.test(take.mimeType) ? 'ogg' : 'audio';
+        const now = new Date();
+        const pad = (value) => String(value).padStart(2, '0');
+        const stamp = '' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) + '-' + pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds());
+        el.downloadLink.href = url;
+        el.downloadLink.download = '声镜-' + stamp + '.' + extension;
+        const durationLabel = duration >= 60 ? Math.floor(duration / 60) + ' 分 ' + Math.round(duration % 60) + ' 秒' : duration.toFixed(1) + ' 秒';
+        const sizeLabel = blob.size >= 1024 * 1024 ? (blob.size / 1024 / 1024).toFixed(1) + ' MB' : Math.max(1, Math.round(blob.size / 1024)) + ' KB';
+        el.takeMeta.textContent = durationLabel + ' · ' + sizeLabel + ' · ' + extension.toUpperCase() + ' · 可回放或保存';
+        el.takeCard.hidden = false;
+        window.requestAnimationFrame(() => {
+          const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+          el.takeCard.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
+        });
+      }
+
+      function releaseAudio() {
+        if (state.source) { try { state.source.disconnect(); } catch (_) {} }
+        if (state.captureNode) {
+          try { state.captureNode.port.onmessage = null; state.captureNode.disconnect(); } catch (_) {}
+        }
+        if (state.silentGain) { try { state.silentGain.disconnect(); } catch (_) {} }
+        if (state.stream) state.stream.getTracks().forEach((track) => track.stop());
+        if (state.audioContext && state.audioContext.state !== 'closed') state.audioContext.close().catch(() => {});
+        state.source = null;
+        state.stream = null;
+        state.analyser = null;
+        state.captureNode = null;
+        state.silentGain = null;
+        state.captureMode = '';
+        state.pcmQueue = [];
+        state.audioContext = null;
+        state.timeData = null;
+        state.sampleRateValue = 0;
+        state.waveRing = null;
+        state.waveCapacity = 0;
+        state.totalCaptured = 0;
+        state.lastAudioTime = 0;
+        state.windowValues = null;
+        state.fftRe = null;
+        state.fftIm = null;
+        state.stftData = null;
+        state.stftEnds = null;
+        state.stftHead = 0;
+        state.stftCount = 0;
+        state.stftAccum = 0;
+        state.stftDirty = false;
+        state.latestDominant = null;
+        state.activeFMin = state.config.fMin;
+        state.activeFMax = state.config.fMax;
+      }
+
+      el.startButton.addEventListener('click', startOrResume);
+      el.stopButton.addEventListener('click', () => stopAnalysis('分析已停止，麦克风已释放。'));
+      el.themeButton.addEventListener('click', () => {
+        const next = document.documentElement.dataset.theme === 'day' ? 'night' : 'day';
+        applyTheme(next, true);
+      });
+      el.settingsButton.addEventListener('click', openSettings);
+      el.settingsClose.addEventListener('click', closeSettings);
+      el.settingsScrim.addEventListener('click', closeSettings);
+      el.settingsForm.addEventListener('submit', applySettings);
+      el.settingsForm.addEventListener('input', () => { el.configError.textContent = ''; updateConfigPreview(); });
+      el.settingsForm.addEventListener('change', () => { el.configError.textContent = ''; updateConfigPreview(); });
+      el.resetDefaults.addEventListener('click', () => { fillSettingsForm(DEFAULT_CONFIG); el.configError.textContent = ''; });
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !el.settingsLayer.hidden) closeSettings();
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden && (state.phase === 'running' || state.phase === 'requesting' || state.phase === 'paused')) {
+          stopAnalysis('页面进入后台或锁屏后，浏览器会暂停麦克风，因此本次分析已停止。回到页面后请重新开始。', 'warn');
+        }
+      });
+      window.addEventListener('pagehide', () => {
+        if (state.phase === 'running' || state.phase === 'requesting' || state.phase === 'paused') stopAnalysis('页面已离开，分析已停止，麦克风已释放。');
+      });
+      if ('ResizeObserver' in window) {
+        const observer = new ResizeObserver(setCanvasSizes);
+        observer.observe(el.waveCanvas);
+        observer.observe(el.specCanvas);
+      } else window.addEventListener('resize', setCanvasSizes);
+      window.addEventListener('orientationchange', () => setTimeout(setCanvasSizes, 120));
+
+      let savedTheme = 'night';
+      try { savedTheme = localStorage.getItem('shensi-theme-v1') === 'day' ? 'day' : 'night'; } catch (_) {}
+      buildColorLut();
+      applyTheme(savedTheme, false);
+      updateStaticLabels();
+      el.hopSamples.textContent = String(currentHop(state.config)) + ' samp';
+      updateConfigPreview();
+      setCanvasSizes();
+
+      if ('serviceWorker' in navigator && window.isSecureContext) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch((error) => console.info('离线缓存未启用：', error.message));
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
